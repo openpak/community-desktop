@@ -1,0 +1,25 @@
+--- a/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
++++ b/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
+@@ -7,6 +7,7 @@
+|import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
+|import Channels from '@app/features/channel/state/Channels';
+|import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
++import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
+|import {Logger} from '@app/features/platform/utils/AppLogger';
+|import {formatClientBuildInfo, getClientInfo, getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
+|import Presence from '@app/features/presence/state/Presence';
+@@ -71,7 +72,13 @@
+|	const electronApi = getElectronAPI();
+|	if (!electronApi?.setTrayRuntimeState || !electronApi.onTrayAction) return null;
+|	// Keep account IDs in the renderer. Rotate the menu scope at every account change.
+-	const account = () => !Accounts.isLoading && Authentication.isAuthenticated ? Authentication.currentUserId : null;
++	const account = (): string | null => {
++		if (Accounts.isLoading || !Authentication.isAuthenticated || !Authentication.currentUserId) return null;
++		const key = Accounts.currentAccountKey;
++		const connection = GatewaySessions.foregroundConnection;
++		if (!key || connection.foregroundAccountKey !== key || !connection.isConnected || !connection.isReady) return null;
++		return Authentication.currentUserId;
++	};
+|	let owner: string | null = null;
+|	let inboxScope: string | null = null;
+|	const pushState = () => {

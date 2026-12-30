@@ -1,0 +1,98 @@
+--- a/fluxer_desktop/src/main/Window.ts
++++ b/fluxer_desktop/src/main/Window.ts
+@@ -1,5 +1,6 @@
+|// SPDX-License-Identifier: AGPL-3.0-or-later
+|
++import {execFileSync} from 'node:child_process';
+|import fs from 'node:fs';
+|import path from 'node:path';
+|import {
+@@ -349,6 +350,64 @@
+|	}
+|}
+|
++// Electron can create a Tray object even when no panel can display it.
++// Check at the point of hiding because the panel can restart during a session.
++function hasVisibleTrayHost(): boolean {
++	if (process.platform !== 'linux') return true;
++	try {
++		const reply = execFileSync('gdbus', [
++			'call', '--session', '--dest', 'org.kde.StatusNotifierWatcher',
++			'--object-path', '/StatusNotifierWatcher',
++			'--method', 'org.freedesktop.DBus.Properties.Get',
++			'org.kde.StatusNotifierWatcher', 'IsStatusNotifierHostRegistered',
++		], {encoding: 'utf8', timeout: 500, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore']});
++		return reply.trim() === '(<true>,)';
++	} catch {
++		return false;
++	}
++}
++
++let trayPromptOpen = false;
++let trayChoiceRemembered = false;
++
++function confirmTrayClose(window: BrowserWindow): boolean {
++	if (trayChoiceRemembered) return true;
++	if (trayPromptOpen) return false;
++	const marker = path.join(app.getPath('userData'), 'openpak-tray-close-v1');
++	if (fs.existsSync(marker)) {
++		trayChoiceRemembered = true;
++		return true;
++	}
++	trayPromptOpen = true;
++	try {
++		const choice = dialog.showMessageBoxSync(window, {
++			type: 'question',
++			title: 'OpenPak Community',
++			message: 'Keep OpenPak Community running?',
++			detail: 'Keep running hides the window each time you close it. Use the OpenPak tray icon to return or quit. You can change this in Desktop settings.',
++			buttons: ['Keep running', 'Quit now', 'Cancel'],
++			defaultId: 0,
++			cancelId: 2,
++			noLink: true,
++		});
++		if (window.isDestroyed() || isQuitting || closingMainWindowForUpdate) return false;
++		if (choice === 1) {
++			setImmediate(() => app.quit());
++			return false;
++		}
++		if (choice !== 0 || !shouldKeepMainWindowInTrayOnClose() || !hasVisibleTrayHost()) return false;
++		trayChoiceRemembered = true;
++		try {
++			fs.writeFileSync(marker, '1', {flag: 'wx', mode: 0o600});
++		} catch {
++			logger.warn('Could not remember the tray choice for the next launch');
++		}
++		return true;
++	} finally {
++		trayPromptOpen = false;
++	}
++}
++
+|function shouldKeepMainWindowInTrayOnClose(): boolean {
+|	const settings = getDesktopWindowBehaviorSettings();
+|	return hasActiveDesktopTray() && settings.showTrayIcon && settings.closeToTray;
+@@ -983,7 +1042,7 @@
+|		mainWindow?.webContents.send('window-maximize-change', false);
+|	});
+|	mainWindow.on('minimize', () => {
+-		if (!isQuitting && shouldHideMainWindowOnMinimize()) {
++		if (!isQuitting && shouldHideMainWindowOnMinimize() && hasVisibleTrayHost()) {
+|			mainWindow?.hide();
+|			refreshDesktopTrayMenu();
+|		}
+@@ -1009,12 +1068,13 @@
+|			platform: process.platform,
+|			isQuitting,
+|			closingForUpdate: closingMainWindowForUpdate,
+-			keepInTray: shouldKeepMainWindowInTrayOnClose(),
++			keepInTray: !isQuitting && !closingMainWindowForUpdate && shouldKeepMainWindowInTrayOnClose() && hasVisibleTrayHost(),
+|			externalCloseRequest,
+|		});
+|		quitAfterMainWindowCloses = closeAction === 'quit';
+|		if (closeAction === 'hide') {
+|			event.preventDefault();
++			if (mainWindow && shouldKeepMainWindowInTrayOnClose() && !confirmTrayClose(mainWindow)) return;
+|			logger.info(
+|				process.platform === 'darwin'
+|					? 'Window close hid the app. Use Quit to terminate the process'

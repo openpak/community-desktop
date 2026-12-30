@@ -1,0 +1,88 @@
+--- a/fluxer_app/src/types/electron.d.ts
++++ b/fluxer_app/src/types/electron.d.ts
+@@ -134,7 +134,7 @@
+|
+|export type TrayActionPayload =
+|	| {action: 'mark-inbox-read'; scope: string}
+-	| {action: 'set-status'; status: TrayPresenceStatus}
++	| {action: 'set-status'; scope: string; status: TrayPresenceStatus}
+|	| {action: 'toggle-mute'}
+|	| {action: 'toggle-deafen'}
+|	| {action: 'disconnect-voice'}
+--- a/fluxer_desktop/src/common/Types.ts
++++ b/fluxer_desktop/src/common/Types.ts
+@@ -251,6 +251,7 @@
+|	| {action: 'mark-inbox-read'; scope: string}
+|	| {
+|			action: 'set-status';
++			scope: string;
+|			status: TrayPresenceStatus;
+|	  }
+|	| {
+--- a/fluxer_desktop/src/main/DesktopTray.ts
++++ b/fluxer_desktop/src/main/DesktopTray.ts
+@@ -157,9 +157,7 @@
+|}
+|
+|function queueTrayAction(payload: TrayActionPayload): void {
+-	if (payload.action === 'set-status') {
+-		pendingTrayActions = pendingTrayActions.filter((action) => action.action !== 'set-status');
+-	}
++	if (payload.action === 'set-status' || payload.action === 'mark-inbox-read') return;
+|	pendingTrayActions.push(payload);
+|	if (pendingTrayActions.length > MAX_PENDING_TRAY_ACTIONS) {
+|		const dropped = pendingTrayActions.shift();
+@@ -452,12 +450,13 @@
+|	const statusItem = (label: string, status: TrayPresenceStatus): Electron.MenuItemConstructorOptions => ({
+|		label,
+|		type: 'radio',
+-		checked: trayState.presenceStatus === status,
++		enabled: Boolean(scope),
++		checked: Boolean(scope) && trayState.presenceStatus === status,
+|		click: () => {
+|			runTrayMenuAction(() => {
+-				trayState.presenceStatus = status;
+-				refreshDesktopTrayMenu();
+-				dispatchTrayAction({action: 'set-status', status});
++				const window = getLiveMainWindow();
++				if (!scope || scope !== trayState.inboxScope || !window || !canSendTrayAction(window)) return;
++				sendTrayAction(window, {action: 'set-status', status, scope});
+|			});
+|		},
+|	});
+--- a/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
++++ b/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
+@@ -2,6 +2,7 @@
+|
+|import Updater from '@app/features/app/state/Updater';
+|import {openAccountSwitcherModal} from '@app/features/auth/commands/AccountSwitcherModalCommands';
++import Accounts from '@app/features/auth/state/Accounts';
+|import Authentication from '@app/features/auth/state/Authentication';
+|import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
+|import Channels from '@app/features/channel/state/Channels';
+@@ -70,7 +71,7 @@
+|	const electronApi = getElectronAPI();
+|	if (!electronApi?.setTrayRuntimeState || !electronApi.onTrayAction) return null;
+|	// Keep account IDs in the renderer. Rotate the menu scope at every account change.
+-	const account = () => Authentication.isAuthenticated ? Authentication.currentUserId : null;
++	const account = () => !Accounts.isLoading && Authentication.isAuthenticated ? Authentication.currentUserId : null;
+|	let owner: string | null = null;
+|	let inboxScope: string | null = null;
+|	const pushState = () => {
+@@ -86,7 +87,7 @@
+|			voiceChannelLabel: resolveVoiceChannelLabel(channelId),
+|			selfMute: LocalVoiceState.getSelfMute(),
+|			selfDeaf: LocalVoiceState.getSelfDeaf(),
+-			presenceStatus: toTrayStatus(resolvePresenceStatus()),
++			presenceStatus: inboxScope ? toTrayStatus(resolvePresenceStatus()) : null,
+|			hidePersonalInformation: StreamerMode.shouldHidePersonalInformation,
+|			customCssOff: ThemeSettingsState.customCssOff,
+|		});
+@@ -125,6 +126,7 @@
+|				break;
+|			}
+|			case 'set-status': {
++				if (!inboxScope || payload.scope !== inboxScope || owner !== account()) break;
+|				StatusExpiry.setActiveStatusExpiry({status: payload.status, durationMs: null});
+|				break;
+|			}

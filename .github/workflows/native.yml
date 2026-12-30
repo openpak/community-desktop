@@ -44,7 +44,7 @@ jobs:
       - name: Apply OpenPak changes to the pinned source
         run: |
           test "$(git -C source rev-parse HEAD)" = "$(cat upstream.txt)"
-          bash tool/fluxer-views/apply.sh source
+          bash tool/apply_community_desktop.sh source
           tar --exclude=.git -cf source.tar source
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -57,6 +57,9 @@ jobs:
           npm install -g pnpm@11.27.0
           pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
           node ../tool/fluxer-views/check-community.cjs .
+          node ../tool/check_desktop_inbox.cjs .
+          node ../tool/check_desktop_close.cjs .
+          node ../tool/check_desktop_resume.cjs .
           NODE_PATH="$PWD/fluxer_app/node_modules" node ../tool/fluxer-views/check-creation.cjs .
           node fluxer_desktop/scripts/build.mjs --shared-assets
           test -s fluxer_desktop/dist/renderer/index.html

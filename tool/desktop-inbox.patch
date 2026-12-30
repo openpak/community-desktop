@@ -1,0 +1,162 @@
+--- a/fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts
++++ b/fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts
+@@ -315,6 +315,7 @@
+|export type TrayPresenceStatus = 'online' | 'idle' | 'dnd' | 'invisible';
+|
+|export interface TrayRuntimeStatePayload {
++	inboxScope?: string | null;
+|	voiceConnected: boolean;
+|	voiceChannelLabel: string | null;
+|	selfMute: boolean;
+--- a/fluxer_app/src/types/electron.d.ts
++++ b/fluxer_app/src/types/electron.d.ts
+@@ -133,6 +133,7 @@
+|}
+|
+|export type TrayActionPayload =
++	| {action: 'mark-inbox-read'; scope: string}
+|	| {action: 'set-status'; status: TrayPresenceStatus}
+|	| {action: 'toggle-mute'}
+|	| {action: 'toggle-deafen'}
+--- a/fluxer_desktop/src/common/Types.ts
++++ b/fluxer_desktop/src/common/Types.ts
+@@ -248,6 +248,7 @@
+|}
+|
+|export type TrayActionPayload =
++	| {action: 'mark-inbox-read'; scope: string}
+|	| {
+|			action: 'set-status';
+|			status: TrayPresenceStatus;
+--- a/fluxer_desktop/src/main/DesktopTray.ts
++++ b/fluxer_desktop/src/main/DesktopTray.ts
+@@ -444,6 +444,7 @@
+|}
+|
+|function buildTrayMenu(): Menu {
++	const scope = trayState.inboxScope;
+|	const mainWindow = controller?.getMainWindow() ?? null;
+|	const visible = Boolean(
+|		mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized(),
+@@ -485,6 +486,17 @@
+|			click: () => runTrayMenuAction(() => controller?.handleOpenUrl(`${APP_PROTOCOL}://channels/@me`)),
+|		},
+|		{
++			label: 'Mark All Inbox Read',
++			enabled: Boolean(scope),
++			click: () => runTrayMenuAction(() => {
++				const window = getLiveMainWindow();
++				// Never queue read actions for a future renderer or account.
++				if (!scope || scope !== trayState.inboxScope || !window || !canSendTrayAction(window)) return;
++				ensureMainWindowVisible();
++				sendTrayAction(window, {action: 'mark-inbox-read', scope});
++			}),
++		},
++		{
+|			label: t('desktop.tray.openSettings'),
+|			click: () => {
+|				runTrayMenuAction(() => {
+--- a/fluxer_app/src/features/inbox/commands/InboxCommands.tsx
++++ b/fluxer_app/src/features/inbox/commands/InboxCommands.tsx
+@@ -64,7 +64,7 @@
+|	return true;
+|}
+|
+-export function markAllInboxChannelsAsRead(i18n: I18n): void {
++export function markAllInboxChannelsAsRead(i18n: I18n, stillCurrent = () => true): void {
+|	const channelIds = getMarkableUnreadChannels().map((channel) => channel.id);
+|	if (channelIds.length === 0) return;
+|	if (Inbox.skipMarkAllAsReadConfirmation) {
+@@ -84,6 +84,7 @@
+|					</Checkbox>
+|				}
+|				onPrimary={(checkboxChecked = false) => {
++					if (!stillCurrent()) return;
+|					if (checkboxChecked) {
+|						Inbox.setSkipMarkAllAsReadConfirmation(true);
+|					}
+--- a/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
++++ b/fluxer_app/src/features/platform/utils/DesktopTrayBridge.ts
+@@ -19,6 +19,8 @@
+|import {selectVoiceEngineV2AppConnectionWithFallback} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+|import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+|import {type StatusType, StatusTypes} from '@fluxer/constants/src/StatusConstants';
++import {markAllInboxChannelsAsRead} from '@app/features/inbox/commands/InboxCommands';
++import {i18n} from '@lingui/core';
+|import {reaction} from 'mobx';
+|
+|const logger = new Logger('DesktopTrayBridge');
+@@ -67,10 +69,19 @@
+|	if (!isDesktop()) return null;
+|	const electronApi = getElectronAPI();
+|	if (!electronApi?.setTrayRuntimeState || !electronApi.onTrayAction) return null;
++	// Keep account IDs in the renderer. Rotate the menu scope at every account change.
++	const account = () => Authentication.isAuthenticated ? Authentication.currentUserId : null;
++	let owner: string | null = null;
++	let inboxScope: string | null = null;
+|	const pushState = () => {
++		if (owner !== account()) {
++			owner = account();
++			inboxScope = owner ? crypto.randomUUID() : null;
++		}
+|		const voiceConnection = resolveVoiceConnectionProjection();
+|		const channelId = voiceConnection.channelId;
+|		electronApi.setTrayRuntimeState?.({
++			inboxScope,
+|			voiceConnected: voiceConnection.connected,
+|			voiceChannelLabel: resolveVoiceChannelLabel(channelId),
+|			selfMute: LocalVoiceState.getSelfMute(),
+@@ -92,6 +103,7 @@
+|		() => {
+|			const voiceConnection = resolveVoiceConnectionProjection();
+|			return {
++				owner: account(),
+|				mediaEngineVersion: VoiceRuntime.getMobxSnapshot(),
+|				connected: voiceConnection.connected,
+|				channelId: voiceConnection.channelId,
+@@ -107,6 +119,11 @@
+|	);
+|	const disposeTrayAction = electronApi.onTrayAction((payload) => {
+|		switch (payload.action) {
++			case 'mark-inbox-read': {
++				const stillCurrent = () => Boolean(inboxScope && payload.scope === inboxScope && owner === account());
++				if (stillCurrent()) markAllInboxChannelsAsRead(i18n, stillCurrent);
++				break;
++			}
+|			case 'set-status': {
+|				StatusExpiry.setActiveStatusExpiry({status: payload.status, durationMs: null});
+|				break;
+@@ -143,6 +160,8 @@
+|	});
+|	return () => {
+|		disposeReaction();
++		inboxScope = null;
++		electronApi.setTrayRuntimeState?.({inboxScope});
+|		disposeTrayAction?.();
+|	};
+|}
+--- a/fluxer_app/src/features/app/components/AppNotificationBadge.ts
++++ b/fluxer_app/src/features/app/components/AppNotificationBadge.ts
+@@ -1,5 +1,6 @@
+|// SPDX-License-Identifier: AGPL-3.0-or-later
+|
++import {observeDesktopInbox} from '@app/features/openpak/DesktopInboxBadge';
+|import AccountEngine from '@app/features/account_engine/state/AccountEngine';
+|import {computeAppBadge, UNREAD_INDICATOR} from '@app/features/app/components/AppBadgeCount';
+|import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+@@ -97,7 +98,6 @@
+|	}
+|};
+|const setBadge = (badge: number, faviconSource: string | null): void => {
+-	setElectronBadge(badge);
+|	setFaviconBadge(badge, faviconSource);
+|	setPwaBadge(badge);
+|};
+@@ -106,6 +106,7 @@
+|}
+|
+|export const AppBadge: React.FC = observer(() => {
++	useEffect(() => isDesktop() ? observeDesktopInbox(setElectronBadge) : undefined, []);
+|	const relationships = Relationships.getRelationships();
+|	const {badge, totalCount, showUnread} = computeAppBadge({
+|		foregroundMentionCount: appBadgeMentionCount(),

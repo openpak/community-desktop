@@ -1,0 +1,70 @@
+--- a/fluxer_desktop/src/main/IpcHandlers.ts
++++ b/fluxer_desktop/src/main/IpcHandlers.ts
+@@ -209,7 +209,14 @@
+|	setDesktopTrayUnreadBadge(badge);
+|}
+|
++function notifyGatewayResume(): void {
++	const win = getMainWindow();
++	if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
++	win.webContents.send('openpak:system-resume');
++}
++
+|export function registerIpcHandlers(): void {
++	powerMonitor.on('resume', notifyGatewayResume);
+|	registerVoiceDebugEventSinkPopoutIpcHandlers();
+|	registerVoiceBackgroundMediaCacheHandlers();
+|	registerFavoritesCopiesHandlers();
+@@ -658,6 +665,7 @@
+|}
+|
+|export function cleanupIpcHandlers(_options: {quitting?: boolean} = {}): void {
++	powerMonitor.off('resume', notifyGatewayResume);
+|	cleanupDesktopRuntimeConfigHandlers();
+|	cleanupDesktopInstanceCertificateHandlers();
+|	browserHandoff?.cleanup();
+--- a/fluxer_desktop/src/preload/index.ts
++++ b/fluxer_desktop/src/preload/index.ts
+@@ -1022,4 +1022,8 @@
+|	webFrame.clearCache();
+|});
+|
++ipcRenderer.on('openpak:system-resume', () => {
++	window.dispatchEvent(new Event('openpak:system-resume'));
++});
++
+|contextBridge.exposeInMainWorld('electron', api);
+--- a/fluxer_app/src/features/gateway/transport/GatewayResumeListenerOwner.ts
++++ b/fluxer_app/src/features/gateway/transport/GatewayResumeListenerOwner.ts
+@@ -8,12 +8,20 @@
+|}
+|
+|export class GatewayResumeListenerOwner {
++	private resumeListener: (() => void) | null = null;
+|	private onlineListener: (() => void) | null = null;
+|	private visibilityListener: (() => void) | null = null;
+|	private pageshowListener: ((event: PageTransitionEvent) => void) | null = null;
+|
+|	install({socket, isCurrent}: GatewayResumeListenerRequest): void {
+|		this.dispose();
++
++		// A hidden desktop window may wake without an online or visibility event.
++		this.resumeListener = () => {
++			if (!isCurrent() || navigator.onLine === false) return;
++			socket.probeAfterResume('system-resume', {accelerateReconnect: false});
++		};
++		window.addEventListener('openpak:system-resume', this.resumeListener);
+|
+|		this.onlineListener = () => {
+|			if (!isCurrent()) return;
+@@ -40,6 +48,10 @@
+|	}
+|
+|	dispose(): void {
++		if (this.resumeListener != null) {
++			window.removeEventListener('openpak:system-resume', this.resumeListener);
++			this.resumeListener = null;
++		}
+|		if (this.onlineListener != null) {
+|			window.removeEventListener('online', this.onlineListener);
+|			this.onlineListener = null;

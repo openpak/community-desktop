@@ -15,7 +15,7 @@ Use a fresh checkout. Run these commands in Bash with Git, Python 3, Node 26, Ru
 ```sh
 git clone --no-checkout https://github.com/fluxerapp/fluxer.git source
 git -C source checkout --detach "$(cat upstream.txt)"
-bash tool/fluxer-views/apply.sh source
+bash tool/apply_community_desktop.sh source
 ```
 
 Follow `.github/workflows/native.yml` for the pinned pnpm and WebAssembly tools, dependency filters, build flags and packaging steps. The desktop-source artifact also contains the patched tree and renderer ready for the native build. No native module checks are disabled.
@@ -29,3 +29,15 @@ Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and t
 ## Desktop launch checks
 
 Run **Check packaged Community 0.1.3** manually in Actions while the corresponding artifacts remain available. The job checks each archive digest against the reviewed preview, opens the packaged application on a disposable hosted runner, waits for the sign-in screen, closes the window, launches the executable again to check that the original window returns, and quits. It uses no player credentials. This checks the window lifecycle only. It does not confirm the tray artwork, notifications, authenticated conversations or call quality. For a new preview, update the run ID, archive hashes and expected version together.
+
+## Desktop tray
+
+Build with `tool/apply_community_desktop.sh` to apply the shared Community changes and the desktop-only patches in order. The first close asks whether to keep Community running. A hidden client can display a dot for eligible unread messages or friend requests. The dot clears on disconnect, account change or Do Not Disturb. Mark All Inbox Read and status changes require the active connected account. The client also probes the connection on wake.
+
+The renderer job runs the inbox, close and resume checks against the patched source using simulated accounts. To repeat after installing dependencies, run the following from the repository root.
+
+```sh
+node tool/check_desktop_inbox.cjs source
+node tool/check_desktop_close.cjs source
+node tool/check_desktop_resume.cjs source
+```
