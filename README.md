@@ -10,7 +10,7 @@ announce the filtered count, and wider views keep the event rows.
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
 
-Download the matching Community artifact from a successful run under Actions. The archives are development previews without a publisher signature or Apple notarization. They do not update automatically. The [0.1.6 packages](https://github.com/openpak/community-desktop/actions/runs/52784687577) built on Windows x64, Intel Mac and Apple Silicon. The [0.1.6 launch checks](https://github.com/openpak/community-desktop/actions/runs/52790637714) passed on all three platforms. Cancel preserved the sign-in window, Keep running hid it, a second launch restored it and Quit ended the process.
+Download the matching Community artifact from a successful run under Actions. The archives are development previews without a publisher signature or Apple notarization. They do not update automatically. The [0.1.7 packages](https://github.com/openpak/community-desktop/actions/runs/52798251559) built on Windows x64, Intel Mac and Apple Silicon. The [0.1.7 launch checks](https://github.com/openpak/community-desktop/actions/runs/52803548640) passed on all three platforms. Cancel preserved the sign-in window, Keep running hid it, a second launch restored it and Quit ended the process.
 
 ## Build from source
 
