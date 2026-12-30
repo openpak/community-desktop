@@ -60,6 +60,13 @@ async function test() {
       }
     }
     await requestClose();
+    if (process.platform === 'linux') {
+      // The isolated X server has no StatusNotifier host to restore a hidden app.
+      await until('quit without a tray host', () => child.exitCode !== null || child.signalCode !== null, 15);
+      assert.equal(child.exitCode, 0);
+      console.log('PASS clean quit without a Linux tray host');
+      return;
+    }
     await until('cancelled first close', () => app.evaluate(() => globalThis.trayCheck.prompts.length === 1), 15);
     assert.ok(await window.evaluate((w, id) => !w.isDestroyed() && w.isVisible() && w.id === id, id));
     console.log('PASS Cancel preserved the original window');
