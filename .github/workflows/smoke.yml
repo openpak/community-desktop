@@ -1,10 +1,43 @@
-name: Check packaged Community 0.1.5
-on: workflow_dispatch
+name: Check packaged Community
+on:
+  workflow_run:
+    workflows: [Community desktop previews]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful desktop preview run ID from main
+        type: string
+        required: true
 permissions:
   contents: read
   actions: read
 jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      id: ${{ steps.preview.outputs.id }}
+      version: ${{ steps.preview.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node tests/preview.test.cjs
+      - id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        shell: bash
+        run: |
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | node tests/preview.cjs >> "$GITHUB_OUTPUT"
   launch:
+    needs: preview
+    env:
+      EXPECTED_VERSION: ${{ needs.preview.outputs.version }}
     name: Launch ${{ matrix.target }}
     timeout-minutes: 12
     strategy:
@@ -25,7 +58,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 52766224361
+          run-id: ${{ needs.preview.outputs.id }}
           digest-mismatch: error
           name: Community-${{ matrix.target }}
       - name: Install the test driver

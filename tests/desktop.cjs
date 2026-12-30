@@ -22,7 +22,7 @@ async function test() {
   const child = app.process();
   try {
     const packaged = await app.evaluate(({app}) => ({packaged: app.isPackaged, version: app.getVersion()}));
-    assert.deepEqual(packaged, {packaged: true, version: '0.1.5'});
+    assert.deepEqual(packaged, {packaged: true, version: process.env.EXPECTED_VERSION});
     console.log('PASS packaged application boot');
     const page = await until('sign-in controls', async () => {
       for (const window of app.windows()) {
@@ -39,7 +39,7 @@ async function test() {
     await until('visible sign-in window', () => window.evaluate(w => w.isVisible()));
     console.log('PASS sign-in screen');
     await require('./tray.cjs').observe(app);
-    async function hide() {
+    async function requestClose() {
       if (process.platform === 'win32') {
         // A programmatic close is an external shutdown request on Windows.
         // A transitioning login panel can also render titlebar controls.
@@ -58,13 +58,20 @@ async function test() {
       } else {
         await window.evaluate(w => w.close());
       }
+    }
+    await requestClose();
+    await until('cancelled first close', () => app.evaluate(() => globalThis.trayCheck.prompts.length === 1), 15);
+    assert.ok(await window.evaluate((w, id) => !w.isDestroyed() && w.isVisible() && w.id === id, id));
+    console.log('PASS Cancel preserved the original window');
+    async function hide() {
+      await requestClose();
       await until('close to background', () => window.evaluate(w => !w.isDestroyed() && !w.isVisible()), 15);
       console.log('PASS window hidden and process still running');
     }
     await hide();
     await require('./tray.cjs').hidden(app, page, window, until);
     await hide();
-    assert.equal(await app.evaluate(() => globalThis.trayCheck.prompts.length), 1);
+    assert.equal(await app.evaluate(() => globalThis.trayCheck.prompts.length), 2);
     const second = spawn(executablePath, args, {stdio: 'ignore'});
     try {
       await until('second launch to restore the original window', () => window.evaluate((w, id) =>

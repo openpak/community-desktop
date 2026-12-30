@@ -28,7 +28,9 @@ Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and t
 
 ## Desktop launch checks
 
-Run **Check packaged Community 0.1.5** manually in Actions while the corresponding artifacts remain available. The job downloads from the pinned preview run and requires the GitHub artifact digest to match. It checks the packaged icon assets, opens Community on a disposable hosted runner, and waits for the sign-in screen. It supplies the Keep running answer to the first-close dialog, observes Electron's native menu and image updates with synthetic unread events, then checks tray restore, a second launch and Quit. No account is used. This does not verify how the operating system displays icons, authenticated conversations or call quality. For a new preview, update the run ID and expected version together.
+[Check packaged Community](https://github.com/openpak/community-desktop/actions/workflows/smoke.yml) runs after a successful desktop preview on main. To repeat a check, select **Run workflow** and enter the numeric Actions run ID of the original build. The check accepts only successful main builds from this repository's native workflow. It derives the expected version from the build number and requires the downloaded artifact digest to match. The local selection tests run with `node tests/preview.test.cjs`.
+
+Each platform job verifies packaged icons and opens Community on a disposable hosted runner. It checks sign-in controls, cancels the first close and then chooses Keep running on the next prompt. Synthetic unread events exercise native image and tooltip updates. The job restores the window through the tray, relaunches the app to verify the existing window returns, then chooses Quit. No account is used. This does not verify how the operating system displays icons, authenticated conversations or call quality. A queued or cancelled job leaves that architecture unverified.
 
 ## Desktop tray
 

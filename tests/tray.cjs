@@ -22,7 +22,7 @@ async function observe(app) {
     dialog.showMessageBoxSync = function (window, options) {
       if (options?.message !== 'Keep OpenPak Community running?') return original.apply(this, arguments);
       state.prompts.push(options.buttons);
-      return options.buttons.indexOf('Keep running');
+      return state.prompts.length === 1 ? options.cancelId : options.buttons.indexOf('Keep running');
     };
     for (const name of ['setContextMenu', 'setImage', 'setToolTip']) {
       const method = Tray.prototype[name];
@@ -51,7 +51,7 @@ async function hidden(app, page, window, until) {
     };
   });
   assert.deepEqual(initial, {
-    prompts: [['Keep running', 'Quit now', 'Cancel']], updates: true, dms: true,
+    prompts: Array(2).fill(['Keep running', 'Quit now', 'Cancel']), updates: true, dms: true,
     read: false, statuses: [false, false, false, false],
   });
   console.log('PASS first-close choice and signed-out menu controls');
