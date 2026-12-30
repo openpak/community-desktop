@@ -24,7 +24,7 @@ clean exit without a tray host before uploading Community-linux-x64.
 
 For archives with an installer, extract the tarball and run
 `bash OpenPak-Community/install-linux.sh` as your desktop user. The installer
-requires Python 3, desktop-file-utils and xdg-utils. It creates a versioned
+requires Python 3, desktop-file-utils and GLib’s `gio` command. It creates a versioned
 copy under `~/.local/opt`, adds a menu entry and registers the browser
 callback. Quit from the tray before relaunching. An upgrade leaves the old
 version in place and saves the previous launcher and link inside the new

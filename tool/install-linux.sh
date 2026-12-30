@@ -5,7 +5,7 @@ set -euo pipefail
 umask 022
 src=$(cd "$(dirname "$0")" && pwd -P)
 [[ $EUID != 0 && $(uname -sm) == 'Linux x86_64' ]] || { echo 'Install as your Linux x64 desktop user.' >&2; exit 1; }
-for cmd in python3 desktop-file-validate update-desktop-database xdg-mime; do
+for cmd in python3 desktop-file-validate update-desktop-database gio; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }
 done
 renderer="$src/resources/app.asar.unpacked/dist/renderer"
@@ -65,6 +65,11 @@ mv -T "$stage" "$dest"
 mv -Tf "$link/openpak-community" "$cli"
 mv -Tf "$temp/$id.desktop" "$entry"
 update-desktop-database "$apps"
-xdg-mime default "$id.desktop" "x-scheme-handler/$id"
-[[ $(xdg-mime query default "x-scheme-handler/$id") == "$id.desktop" ]]
+mime="x-scheme-handler/$id"
+LC_ALL=C gio mime "$mime" "$id.desktop"
+handler=$(LC_ALL=C gio mime "$mime")
+[[ ${handler%%$'\n'*} == *": $id.desktop" ]] || {
+  echo "Could not verify the Community browser callback" >&2
+  exit 1
+}
 echo "Installed OpenPak Community $version. Quit any running copy before launching from the app menu."

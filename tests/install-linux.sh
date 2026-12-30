@@ -24,7 +24,8 @@ for version in 6 7; do
   desktop-file-validate "$entry"
   test -x "$cli"
   grep -Fxq "Exec=\"$(readlink "$cli")\" %u" "$entry"
-  test "$(xdg-mime query default x-scheme-handler/org.openpak.community)" = org.openpak.community.desktop
+  handler=$(LC_ALL=C gio mime x-scheme-handler/org.openpak.community)
+  [[ ${handler%%$'\n'*} == *": org.openpak.community.desktop" ]]
 done
 dest=$(dirname "$(readlink "$cli")")
 test -x "$dest/previous-cli"
