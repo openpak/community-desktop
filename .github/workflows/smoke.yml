@@ -116,7 +116,9 @@ jobs:
           cd source
           test -s fluxer_desktop/dist/renderer/index.html
           cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop --step install_linux_deps
-          sudo apt-get install -y --no-install-recommends libgtk-3-0t64 libnss3 libasound2t64 xauth dbus-x11
+          sudo apt-get install -y --no-install-recommends libgtk-3-0t64 libnss3 libasound2t64 xauth dbus-x11 xdg-utils desktop-file-utils
+      - name: Check menu installation and upgrades in a disposable home
+        run: TMPDIR="$RUNNER_TEMP" bash tests/install-linux.sh
       - name: Package the shared renderer and native modules
         working-directory: source
         run: |
@@ -128,12 +130,14 @@ jobs:
           cd dist-electron
           test -x linux-unpacked/openpak-community
           mv linux-unpacked OpenPak-Community
+          install -m755 "$GITHUB_WORKSPACE/tool/install-linux.sh" OpenPak-Community/install-linux.sh
           tar -czf "$GITHUB_WORKSPACE/OpenPak-Community-linux-x64.tar.gz" OpenPak-Community
       - name: Launch the extracted package without a tray host
         run: |
           npm install --ignore-scripts --no-save playwright-core@1.66.1
           tar -xzf OpenPak-Community-linux-x64.tar.gz
-          EXPECTED_VERSION="$BUILD_VERSION" dbus-run-session -- xvfb-run -a node tests/desktop.cjs "$PWD/OpenPak-Community/openpak-community"
+          bash OpenPak-Community/install-linux.sh
+          EXPECTED_VERSION="$BUILD_VERSION" dbus-run-session -- xvfb-run -a node tests/desktop.cjs "$(readlink -f "$HOME/.local/bin/openpak-community")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Community-linux-x64

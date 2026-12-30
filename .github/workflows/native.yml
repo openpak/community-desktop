@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'tests/**'
+      - 'tool/install-linux.sh'
       - '.github/workflows/smoke.yml'
       - 'README.md'
 permissions:

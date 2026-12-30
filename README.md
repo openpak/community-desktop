@@ -22,6 +22,15 @@ stock Electron without the optional VA-API patch, and native modules. It
 extracts the tarball and checks the version, sign-in screen, tray artwork and
 clean exit without a tray host before uploading Community-linux-x64.
 
+For archives with an installer, extract the tarball and run
+`bash OpenPak-Community/install-linux.sh` as your desktop user. The installer
+requires Python 3, desktop-file-utils and xdg-utils. It creates a versioned
+copy under `~/.local/opt`, adds a menu entry and registers the browser
+callback. Quit from the tray before relaunching. An upgrade leaves the old
+version in place and saves the previous launcher and link inside the new
+directory. Test installation with `bash tests/install-linux.sh` with TMPDIR
+pointing to a scratch directory.
+
 ## Build from source
 
 Use a fresh checkout. Run these commands in Bash with Git, Python 3, Node 26, Rust via rustup and the platform build tools described in Fluxer's desktop packaging guide. Windows needs the MSVC build environment. In Git Bash put the directory containing cl.exe first in PATH so Rust uses the Microsoft linker. The native jobs install both fluxer_desktop and fluxer_app dependencies because the account engine imports the shared read-state machine. The workflow tests sign-in routes, channel creation and instance restrictions before bundling. The workflow builds the renderer on Linux because the renderer scripts need a Unix shell.
