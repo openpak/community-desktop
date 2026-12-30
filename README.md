@@ -2,6 +2,10 @@
 
 This repository builds the full [Fluxer](https://github.com/fluxerapp/fluxer) desktop client with OpenPak sign-in, branding, Community channels, Calendar, Games, Lobbies and Help videos. The desktop app connects to community.openpak.org. It keeps its own profile and disables upstream updates.
 
+Calendar uses one dot per day with matching events when the view is
+36rem wide or narrower. Select a day for its agenda. Screen readers
+announce the filtered count, and wider views keep the event rows.
+
 ## Preview builds
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
