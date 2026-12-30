@@ -19,6 +19,7 @@ async function until(description, probe, attempts = 60) {
 async function test() {
   assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
   const app = await _electron.launch({executablePath, args, timeout: 60000});
+  const child = app.process();
   try {
     const packaged = await app.evaluate(({app}) => ({packaged: app.isPackaged, version: app.getVersion()}));
     assert.deepEqual(packaged, {packaged: true, version: '0.1.3'});
@@ -37,7 +38,12 @@ async function test() {
     const id = await window.evaluate(w => w.id);
     await until('visible sign-in window', () => window.evaluate(w => w.isVisible()));
     console.log('PASS sign-in screen');
-    await window.evaluate(w => w.close());
+    if (process.platform === 'win32') {
+      // A programmatic close is an external shutdown request on Windows.
+      await page.getByRole('button', {name: 'Close window', exact: true}).click({timeout: 15000});
+    } else {
+      await window.evaluate(w => w.close());
+    }
     await until('close to background', () => window.evaluate(w => !w.isDestroyed() && !w.isVisible()), 15);
     console.log('PASS window hidden and process still running');
     const second = spawn(executablePath, args, {stdio: 'ignore'});
@@ -52,7 +58,8 @@ async function test() {
   } finally {
     await app.close();
   }
-  assert.equal(app.process().exitCode, 0);
+  await until('process exit', () => child.exitCode !== null || child.signalCode !== null, 15);
+  assert.equal(child.exitCode, 0);
   console.log('PASS clean quit');
 }
 test().catch(error => {

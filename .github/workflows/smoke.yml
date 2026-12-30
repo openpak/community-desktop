@@ -5,6 +5,7 @@ permissions:
   actions: read
 jobs:
   launch:
+    name: Launch ${{ matrix.target }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
