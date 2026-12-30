@@ -11,3 +11,4 @@ sed 's/^|/ /' "$here/desktop-close.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-resume.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-presence.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-connection.patch" | git apply --whitespace=error -
+sed 's/^|/ /' "$here/desktop-read.patch" | git apply --whitespace=error -

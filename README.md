@@ -34,6 +34,13 @@ Run **Check packaged Community 0.1.5** manually in Actions while the correspondi
 
 Build with `tool/apply_community_desktop.sh` to apply the shared Community changes and the desktop-only patches in order. The first close asks whether to keep Community running. A hidden client can display a dot for eligible unread messages or friend requests. The dot clears on disconnect, account change or Do Not Disturb. Mark All Inbox Read and status changes require the active connected account. The client also probes the connection on wake.
 
+The tray captures eligible unread channels and their last message IDs when
+the action starts. It skips channels with new messages, remote reads, mutes
+or revoked access at confirmation. The renderer rechecks the account and
+channel eligibility before each batch of up to 100 acknowledgements. Normal
+in-app inbox commands keep the upstream behavior. When rebasing, compare
+the batch limit with Fluxer’s `ReadStateCommands.ts`.
+
 The renderer job runs the inbox, close and resume checks against the patched source using simulated accounts. To repeat after installing dependencies, run the following from the repository root.
 
 ```sh

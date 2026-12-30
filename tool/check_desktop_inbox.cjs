@@ -25,7 +25,7 @@ const commands = load('inbox/commands/InboxCommands.tsx', {
     get skipMarkAllAsReadConfirmation() { return skip; },
     setSkipMarkAllAsReadConfirmation: value => {skip = value;},
   }},
-  ReadStateCommands: {bulkAckChannels: ids => acknowledgements.push([...ids])},
+  ReadStateCommands: {bulkAckChannels: () => assert.fail('tray bypassed selection')},
   ModalCommands: {modal: render => render(), push: props => {confirm = props.onPrimary;}},
 });
 const accounts = {isLoading: false, currentAccountKey: 'active'};
@@ -33,6 +33,9 @@ const connection = {isReady: true, isConnected: true, foregroundAccountKey: 'act
 const statuses = [];
 const bridge = load('platform/utils/DesktopTrayBridge.ts', {
   InboxCommands: commands,
+  DesktopInboxBadge: {prepareDesktopRead: (ids, current) => async () => {
+    if (current()) acknowledgements.push([...ids]);
+  }},
   GatewaySessionPool: {default: {foregroundConnection: connection}},
   Accounts: {default: accounts},
   StatusExpiry: {default: {setActiveStatusExpiry: change => statuses.push(change.status)}},
@@ -206,8 +209,15 @@ const state = mobx.observable({
 const unread = new Set();
 const mentioned = new Set();
 const channels = new Map();
-const {observeDesktopInbox} = load('openpak/DesktopInboxBadge.ts', {
+const batches = [];
+let afterBatch;
+const {observeDesktopInbox, prepareDesktopRead} = load('openpak/DesktopInboxBadge.ts', {
   mobx,
+  ReadStateCommands: {bulkAckEntries: async entries => {
+    batches.push(Array.from(entries, e => [e.channelId, e.messageId]));
+    await Promise.resolve();
+    afterBatch?.();
+  }},
   Accounts: {default: {get isLoading() {return state.switching;}, get currentAccountKey() {return state.account;}}},
   Authentication: {default: {get isAuthenticated() {return state.loggedIn;}, currentUserId: 'player'}},
   GatewaySessionPool: {default: {foregroundConnection: {
@@ -227,7 +237,7 @@ const {observeDesktopInbox} = load('openpak/DesktopInboxBadge.ts', {
   }},
   UserConstants: {RelationshipTypes: {INCOMING_REQUEST: 3}},
   ReadStates: {default: {
-    get version() {return state.version;}, getChannelIds: () => [...channels.keys()],
+    get version() {return state.version;}, getChannelIds: () => [...channels.keys()], lastMessageId: id => channels.get(id)?.lastMessageId,
     hasUnread: id => unread.has(id), getMentionCount: id => mentioned.has(id) ? 7 : 0,
   }},
   Channels: {default: {getChannel: id => state.visible && channels.get(id)}},
@@ -286,3 +296,47 @@ change({pending: true});
 assert.equal(dots.length, length);
 assert.ok(dots.every(value => value === 0 || value === -1));
 console.log('PASS active account, first DM, remote read, mutes, permission loss, reconnect and disposal');
+
+async function verifyReadSelection() {
+  change({pending: false});
+  const direct = channels.get('dm');
+  const thread = channels.get('thread');
+  direct.lastMessageId = 'before';
+  thread.lastMessageId = 'topic';
+  unread.add('dm');
+  unread.add('thread');
+  const select = () => prepareDesktopRead(['dm', 'thread'], () => true);
+  const old = select();
+  direct.lastMessageId = 'new';
+  change({accessible: false});
+  await old();
+  assert.equal(batches.length, 0);
+  change({blocked: true});
+  assert.equal(select(), null);
+  change({accessible: true, blocked: false});
+  const active = select();
+  unread.delete('thread');
+  await active();
+  assert.deepEqual(batches, [[['dm', 'new']]]);
+  const muted = select();
+  change({muted: true});
+  await muted();
+  assert.equal(batches.length, 1);
+  change({muted: false});
+  const ids = Array.from({length: 101}, (_, i) => String(i));
+  for (const id of ids) {
+    channels.set(id, {...direct});
+    unread.add(id);
+  }
+  let samePlayer = true;
+  afterBatch = () => {samePlayer = false;};
+  await prepareDesktopRead(ids, () => samePlayer)();
+  assert.equal(batches.length, 2);
+  assert.equal(batches[1].length, 100);
+  afterBatch = () => {channels.get('100').lastMessageId = 'arrived';};
+  await prepareDesktopRead(ids, () => true)();
+  assert.equal(batches.length, 3);
+  assert.equal(batches[2].length, 100);
+  console.log('PASS delayed confirmation, remote read, changed permissions, mute, new traffic and account switch between batches');
+}
+verifyReadSelection().catch(error => {console.error(error); process.exitCode = 1;});

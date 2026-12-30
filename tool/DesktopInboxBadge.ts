@@ -6,6 +6,7 @@ import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool'
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import Permission from '@app/features/permissions/state/Permission';
 import LocalPresence from '@app/features/presence/state/LocalPresence';
+import {bulkAckEntries} from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import Relationships from '@app/features/relationship/state/Relationships';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
@@ -33,27 +34,52 @@ function showDot(): boolean {
 
 	// Subscribe even when there are no channels yet. A first DM creates a new entry.
 	void ReadStates.version;
-	for (const id of ReadStates.getChannelIds()) {
-		const hasUnread = ReadStates.hasUnread(id);
-		const hasMentions = ReadStates.getMentionCount(id) > 0;
-		if (!hasUnread && !hasMentions) continue;
-		const channel = Channels.getChannel(id);
-		if (!channel || UserGuildSettings.isMutedAtAnyLevel(channel.guildId ?? null, id)) continue;
-		if (channel.isPrivate()) {
-			if (RuntimeConfig.directMessagesDisabled || channel.isPersonalNotes()) continue;
-			const peer = channel.getRecipientId();
-			if (channel.isDM() && (!peer || Relationships.isBlocked(peer))) continue;
-		} else {
-			if (!channel.guildId || !Permission.can(Permissions.VIEW_CHANNEL, channel)) continue;
-			if (channel.isThread() && (!ThreadMemberships.isMember(id) || isThreadMuted(channel))) continue;
-		}
-		if (GuildMatureContentAgree.shouldShowGate({channelId: id, guildId: channel.guildId ?? null})) continue;
-		if (UserGuildSettings.shouldShowChannelInUnreadInbox(
-			{id, guildId: channel.guildId ?? undefined, parentId: channel.parentId ?? undefined, type: channel.type},
-			{hasUnread, hasMentions},
-		)) return true;
+	return ReadStates.getChannelIds().some(eligible);
+}
+
+function eligible(id: string): boolean {
+	const hasUnread = ReadStates.hasUnread(id);
+	const hasMentions = ReadStates.getMentionCount(id) > 0;
+	if (!hasUnread && !hasMentions) return false;
+	const channel = Channels.getChannel(id);
+	if (!channel || UserGuildSettings.isMutedAtAnyLevel(channel.guildId ?? null, id)) return false;
+	if (channel.isPrivate()) {
+		if (RuntimeConfig.directMessagesDisabled || channel.isPersonalNotes()) return false;
+		const peer = channel.getRecipientId();
+		if (channel.isDM() && (!peer || Relationships.isBlocked(peer))) return false;
+	} else {
+		if (!channel.guildId || !Permission.can(Permissions.VIEW_CHANNEL, channel)) return false;
+		if (channel.isThread() && (!ThreadMemberships.isMember(id) || isThreadMuted(channel))) return false;
 	}
-	return false;
+	if (GuildMatureContentAgree.shouldShowGate({channelId: id, guildId: channel.guildId ?? null})) return false;
+	return UserGuildSettings.shouldShowChannelInUnreadInbox(
+		{id, guildId: channel.guildId ?? undefined, parentId: channel.parentId ?? undefined, type: channel.type},
+		{hasUnread, hasMentions},
+	);
+}
+
+function cursor(id: string) {
+	return ReadStates.lastMessageId(id) ?? Channels.getChannel(id)?.lastMessageId;
+}
+
+// Freeze the selection before opening the dialog. A later message, remote read,
+// mute or permission change can only remove an entry from this operation.
+export function prepareDesktopRead(ids: Array<string>, stillCurrent: () => boolean) {
+	const entries = ids.filter(eligible).flatMap(channelId => {
+		const messageId = cursor(channelId);
+		return messageId ? [{channelId, messageId}] : [];
+	});
+	if (!entries.length) return null;
+	return async () => {
+		// Stay within one Fluxer bulk request so we can recheck between flushes.
+		for (let i = 0; i < entries.length; i += 100) {
+			if (!stillCurrent()) return;
+			const batch = entries.slice(i, i + 100).filter(({channelId, messageId}) =>
+				eligible(channelId) && cursor(channelId) === messageId,
+			);
+			if (batch.length) await bulkAckEntries(batch);
+		}
+	};
 }
 
 export function observeDesktopInbox(setBadge: (badge: number) => void): () => void {
