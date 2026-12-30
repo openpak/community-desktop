@@ -10,7 +10,7 @@ Download the matching Community artifact from a successful run under Actions. Th
 
 ## Build from source
 
-Use a fresh checkout. Run these commands in Bash with Git, Python 3, Node 26, Rust via rustup and the platform build tools described in Fluxer's desktop packaging guide. Windows needs the MSVC build environment. The workflow builds the renderer on Linux because the renderer scripts need a Unix shell.
+Use a fresh checkout. Run these commands in Bash with Git, Python 3, Node 26, Rust via rustup and the platform build tools described in Fluxer's desktop packaging guide. Windows needs the MSVC build environment. In Git Bash put the directory containing cl.exe first in PATH so Rust uses the Microsoft linker. The workflow tests sign-in routes, channel creation and instance restrictions before bundling. The workflow builds the renderer on Linux because the renderer scripts need a Unix shell.
 
 ```sh
 git clone --no-checkout https://github.com/fluxerapp/fluxer.git source

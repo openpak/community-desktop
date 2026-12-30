@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  group: desktop-native-${{ github.ref }}
+  cancel-in-progress: false
 env:
   BUILD_CHANNEL: stable
   BUILD_VERSION: 0.1.${{ github.run_number }}
@@ -52,6 +52,8 @@ jobs:
           cargo install wasm-bindgen-cli --version 0.2.130 --locked
           npm install -g pnpm@11.27.0
           pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
+          node ../tool/fluxer-views/check-community.cjs .
+          NODE_PATH="$PWD/fluxer_app/node_modules" node ../tool/fluxer-views/check-creation.cjs .
           node fluxer_desktop/scripts/build.mjs --shared-assets
           test -s fluxer_desktop/dist/renderer/index.html
           cd ..
@@ -94,6 +96,13 @@ jobs:
           arch: amd64
       - name: Build native modules and validate the packaged app
         run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # Git Bash puts its POSIX link utility ahead of the MSVC linker.
+            msvc_bin=$(dirname "$(command -v cl.exe)")
+            export PATH="$msvc_bin:$PATH"
+            test "$(command -v link.exe)" = "$msvc_bin/link.exe"
+            export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER="$(cygpath -w "$msvc_bin/link.exe")"
+          fi
           tar -xf source.tar
           cd source
           test -s fluxer_desktop/dist/renderer/index.html
