@@ -40,7 +40,19 @@ async function test() {
     console.log('PASS sign-in screen');
     if (process.platform === 'win32') {
       // A programmatic close is an external shutdown request on Windows.
-      await page.getByRole('button', {name: 'Close window', exact: true}).click({timeout: 15000});
+      // A transitioning login panel can also render titlebar controls.
+      const close = page.locator('button[data-window-control="close"]');
+      const target = await until('unobstructed titlebar button', async () => {
+        for (const button of await close.all()) {
+          if (await button.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            return y < 60 && x > innerWidth - 100 && el.contains(document.elementFromPoint(x, y));
+          })) return button;
+        }
+      }, 15);
+      await target.click({timeout: 10000});
     } else {
       await window.evaluate(w => w.close());
     }
