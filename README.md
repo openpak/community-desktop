@@ -73,3 +73,11 @@ node tool/check_desktop_inbox.cjs source
 node tool/check_desktop_close.cjs source
 node tool/check_desktop_resume.cjs source
 ```
+
+## Community support links
+
+The OpenPak build sends feedback to [OpenPak Help](https://openpak.org/help)
+and uses contact@openpak.org for support. The desktop Help menu links to
+[OpenPak Community Desktop](https://github.com/openpak/community-desktop).
+After updating the upstream source, run the channel overlay's
+`check-community.cjs` against the prepared tree to check these destinations.
