@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Run only on a fresh desktop runner without a saved Community account.
+const assert = require('node:assert/strict');
+const {spawn} = require('node:child_process');
+const {setTimeout: delay} = require('node:timers/promises');
+const {_electron} = require('playwright-core');
+const executablePath = process.argv[2];
+const args = ['--lang=en-US', '--disable-gpu'];
+
+async function until(description, probe, attempts = 60) {
+  for (let i = 0; i < attempts; i++) {
+    const value = await probe();
+    if (value) return value;
+    await delay(1000);
+  }
+  throw Error('Timed out waiting for ' + description);
+}
+
+async function test() {
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  const app = await _electron.launch({executablePath, args, timeout: 60000});
+  try {
+    const packaged = await app.evaluate(({app}) => ({packaged: app.isPackaged, version: app.getVersion()}));
+    assert.deepEqual(packaged, {packaged: true, version: '0.1.3'});
+    console.log('PASS packaged application boot');
+    const page = await until('sign-in controls', async () => {
+      for (const window of app.windows()) {
+        const ready = await window.evaluate(() => {
+          const text = document.body?.innerText || '';
+          return /single sign-on provider|continue with openpak|sign in with your browser/i.test(text)
+            && !/handoff initiation failed|HTTP 400|community unavailable/i.test(text);
+        }).catch(() => false);
+        if (ready) return window;
+      }
+    });
+    const window = await app.browserWindow(page);
+    const id = await window.evaluate(w => w.id);
+    await until('visible sign-in window', () => window.evaluate(w => w.isVisible()));
+    console.log('PASS sign-in screen');
+    await window.evaluate(w => w.close());
+    await until('close to background', () => window.evaluate(w => !w.isDestroyed() && !w.isVisible()), 15);
+    console.log('PASS window hidden and process still running');
+    const second = spawn(executablePath, args, {stdio: 'ignore'});
+    try {
+      await until('second launch to restore the original window', () => window.evaluate((w, id) =>
+        !w.isDestroyed() && w.isVisible() && w.id === id, id), 30);
+      await until('second process exit', () => second.exitCode !== null, 10);
+      console.log('PASS second launch restored the same window');
+    } finally {
+      if (second.exitCode === null) second.kill();
+    }
+  } finally {
+    await app.close();
+  }
+  assert.equal(app.process().exitCode, 0);
+  console.log('PASS clean quit');
+}
+test().catch(error => {
+  console.error(error.message.slice(0, 250));
+  process.exitCode = 1;
+});

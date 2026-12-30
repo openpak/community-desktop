@@ -25,3 +25,7 @@ When updating Fluxer, review the patches and branding substitutions against the 
 ## License
 
 Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and the upstream source for copyright notices and third-party licenses.
+
+## Desktop launch checks
+
+Run **Check packaged Community 0.1.3** manually in Actions while the corresponding artifacts remain available. The job checks each archive digest against the reviewed preview, opens the packaged application on a disposable hosted runner, waits for the sign-in screen, closes the window, launches the executable again to check that the original window returns, and quits. It uses no player credentials. This checks the window lifecycle only. It does not confirm the tray artwork, notifications, authenticated conversations or call quality. For a new preview, update the run ID, archive hashes and expected version together.
