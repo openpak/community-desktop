@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: desktop-native-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   BUILD_CHANNEL: stable
   BUILD_VERSION: 0.1.${{ github.run_number }}
@@ -74,7 +74,7 @@ jobs:
           - os: windows-2025
             arch: x64
             platform: win
-          - os: macos-26
+          - os: macos-15
             arch: arm64
             platform: mac
           - os: macos-26-intel
@@ -109,7 +109,7 @@ jobs:
           test "$(node -p process.arch)" = "$ELECTRON_ARCH"
           rustc --version
           npm install -g pnpm@11.27.0
-          pnpm install --frozen-lockfile --filter 'fluxer_desktop...'
+          pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
           cd fluxer_desktop
           node scripts/build.mjs --use-shared-renderer
           pnpm exec electron-builder --config electron-builder.config.cjs --${{ matrix.platform }} --"$ELECTRON_ARCH" --dir --publish never
