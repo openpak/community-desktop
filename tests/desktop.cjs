@@ -22,7 +22,7 @@ async function test() {
   const child = app.process();
   try {
     const packaged = await app.evaluate(({app}) => ({packaged: app.isPackaged, version: app.getVersion()}));
-    assert.deepEqual(packaged, {packaged: true, version: '0.1.3'});
+    assert.deepEqual(packaged, {packaged: true, version: '0.1.5'});
     console.log('PASS packaged application boot');
     const page = await until('sign-in controls', async () => {
       for (const window of app.windows()) {
@@ -38,26 +38,33 @@ async function test() {
     const id = await window.evaluate(w => w.id);
     await until('visible sign-in window', () => window.evaluate(w => w.isVisible()));
     console.log('PASS sign-in screen');
-    if (process.platform === 'win32') {
-      // A programmatic close is an external shutdown request on Windows.
-      // A transitioning login panel can also render titlebar controls.
-      const close = page.locator('button[data-window-control="close"]');
-      const target = await until('unobstructed titlebar button', async () => {
-        for (const button of await close.all()) {
-          if (await button.evaluate(el => {
-            const rect = el.getBoundingClientRect();
-            const x = rect.left + rect.width / 2;
-            const y = rect.top + rect.height / 2;
-            return y < 60 && x > innerWidth - 100 && el.contains(document.elementFromPoint(x, y));
-          })) return button;
-        }
-      }, 15);
-      await target.click({timeout: 10000});
-    } else {
-      await window.evaluate(w => w.close());
+    await require('./tray.cjs').observe(app);
+    async function hide() {
+      if (process.platform === 'win32') {
+        // A programmatic close is an external shutdown request on Windows.
+        // A transitioning login panel can also render titlebar controls.
+        const close = page.locator('button[data-window-control="close"]');
+        const target = await until('unobstructed titlebar button', async () => {
+          for (const button of await close.all()) {
+            if (await button.evaluate(el => {
+              const rect = el.getBoundingClientRect();
+              const x = rect.left + rect.width / 2;
+              const y = rect.top + rect.height / 2;
+              return y < 60 && x > innerWidth - 100 && el.contains(document.elementFromPoint(x, y));
+            })) return button;
+          }
+        }, 15);
+        await target.click({timeout: 10000});
+      } else {
+        await window.evaluate(w => w.close());
+      }
+      await until('close to background', () => window.evaluate(w => !w.isDestroyed() && !w.isVisible()), 15);
+      console.log('PASS window hidden and process still running');
     }
-    await until('close to background', () => window.evaluate(w => !w.isDestroyed() && !w.isVisible()), 15);
-    console.log('PASS window hidden and process still running');
+    await hide();
+    await require('./tray.cjs').hidden(app, page, window, until);
+    await hide();
+    assert.equal(await app.evaluate(() => globalThis.trayCheck.prompts.length), 1);
     const second = spawn(executablePath, args, {stdio: 'ignore'});
     try {
       await until('second launch to restore the original window', () => window.evaluate((w, id) =>
@@ -67,10 +74,15 @@ async function test() {
     } finally {
       if (second.exitCode === null) second.kill();
     }
+    await app.evaluate(() => {
+      const quit = globalThis.trayCheck.menu.items.find(item => /^Quit\b/i.test(item.label));
+      if (!quit) throw Error('Missing Quit menu item');
+      setTimeout(() => quit.click(), 100);
+    });
+    await until('tray Quit', () => child.exitCode !== null || child.signalCode !== null, 15);
   } finally {
-    await app.close();
+    if (child.exitCode === null && child.signalCode === null) await app.close();
   }
-  await until('process exit', () => child.exitCode !== null || child.signalCode !== null, 15);
   assert.equal(child.exitCode, 0);
   console.log('PASS clean quit');
 }

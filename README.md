@@ -28,7 +28,7 @@ Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and t
 
 ## Desktop launch checks
 
-Run **Check packaged Community 0.1.3** manually in Actions while the corresponding artifacts remain available. The job checks each archive digest against the reviewed preview, opens the packaged application on a disposable hosted runner, waits for the sign-in screen, closes the window, launches the executable again to check that the original window returns, and quits. It uses no player credentials. This checks the window lifecycle only. It does not confirm the tray artwork, notifications, authenticated conversations or call quality. For a new preview, update the run ID, archive hashes and expected version together.
+Run **Check packaged Community 0.1.5** manually in Actions while the corresponding artifacts remain available. The job downloads from the pinned preview run and requires the GitHub artifact digest to match. It checks the packaged icon assets, opens Community on a disposable hosted runner, and waits for the sign-in screen. It supplies the Keep running answer to the first-close dialog, observes Electron's native menu and image updates with synthetic unread events, then checks tray restore, a second launch and Quit. No account is used. This does not verify how the operating system displays icons, authenticated conversations or call quality. For a new preview, update the run ID and expected version together.
 
 ## Desktop tray
 

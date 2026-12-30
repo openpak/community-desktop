@@ -1,4 +1,4 @@
-name: Check packaged Community 0.1.3
+name: Check packaged Community 0.1.5
 on: workflow_dispatch
 permissions:
   contents: read
@@ -13,13 +13,10 @@ jobs:
         include:
           - os: windows-2025
             target: win-x64
-            digest: d489a2da65b4442f528e0aa97d0d3201d1dee54571319cefd8766785a56cf689
           - os: macos-15
             target: mac-arm64
-            digest: 2ed349fcb98747a962abc0f1bb5f38837b54b2f7039fbebd63440fae1c3e4089
           - os: macos-26-intel
             target: mac-x64
-            digest: 68c6913c75780b364c7c53c7f28be8453419964e82c9dd004736a40431b9dc8a
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,12 +25,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
-          run-id: 52745959988
+          run-id: 52766224361
+          digest-mismatch: error
           name: Community-${{ matrix.target }}
-      - name: Verify the exact archived preview
+      - name: Install the test driver
         shell: bash
         run: |
-          test "$(openssl dgst -sha256 OpenPak-Community-${{ matrix.target }}.zip | awk '{print $NF}')" = "${{ matrix.digest }}"
           npm install --ignore-scripts --no-save playwright-core@1.66.1
       - name: Launch Windows
         if: runner.os == 'Windows'
