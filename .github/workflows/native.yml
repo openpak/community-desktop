@@ -1,0 +1,126 @@
+name: Community desktop previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  BUILD_CHANNEL: stable
+  BUILD_VERSION: 0.1.${{ github.run_number }}
+  FLUXER_OFFLINE: '1'
+  CARGO_BUILD_JOBS: '3'
+  RAYON_NUM_THREADS: '3'
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+defaults:
+  run:
+    shell: bash
+jobs:
+  renderer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          grep -Ex '[0-9a-f]{40}' upstream.txt
+          echo "ref=$(cat upstream.txt)" >> "$GITHUB_OUTPUT"
+        id: upstream
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: fluxerapp/fluxer
+          ref: ${{ steps.upstream.outputs.ref }}
+          path: source
+          persist-credentials: false
+      - name: Apply OpenPak changes to the pinned source
+        run: |
+          test "$(git -C source rev-parse HEAD)" = "$(cat upstream.txt)"
+          bash tool/fluxer-views/apply.sh source
+          tar --exclude=.git -cf source.tar source
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+      - name: Compile the desktop renderer
+        working-directory: source
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          npm install -g pnpm@11.27.0
+          pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
+          node fluxer_desktop/scripts/build.mjs --shared-assets
+          test -s fluxer_desktop/dist/renderer/index.html
+          cd ..
+          tar -rf source.tar source/fluxer_desktop/dist/renderer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-source
+          path: source.tar
+          retention-days: 7
+          if-no-files-found: error
+  native:
+    needs: renderer
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            platform: win
+          - os: macos-26
+            arch: arm64
+            platform: mac
+          - os: macos-26-intel
+            arch: x64
+            platform: mac
+    runs-on: ${{ matrix.os }}
+    env:
+      ELECTRON_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: desktop-source
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+      - uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
+        if: runner.os == 'Windows'
+        with:
+          arch: amd64
+      - name: Build native modules and validate the packaged app
+        run: |
+          tar -xf source.tar
+          cd source
+          test -s fluxer_desktop/dist/renderer/index.html
+          test "$(node -p process.arch)" = "$ELECTRON_ARCH"
+          rustc --version
+          npm install -g pnpm@11.27.0
+          pnpm install --frozen-lockfile --filter 'fluxer_desktop...'
+          cd fluxer_desktop
+          node scripts/build.mjs --use-shared-renderer
+          pnpm exec electron-builder --config electron-builder.config.cjs --${{ matrix.platform }} --"$ELECTRON_ARCH" --dir --publish never
+      - name: Archive Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = 'source/fluxer_desktop/dist-electron/win-unpacked'
+          if (!(Test-Path "$app/OpenPak Community.exe")) { throw 'Application missing' }
+          7z a -tzip "OpenPak-Community-win-x64.zip" "$app/*"
+      - name: Archive macOS application
+        if: runner.os == 'macOS'
+        run: |
+          app=$(find source/fluxer_desktop/dist-electron -name 'OpenPak Community.app' -prune -print)
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = org.openpak.community
+          ditto -c -k --keepParent "$app" "OpenPak-Community-mac-$ELECTRON_ARCH.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Community-${{ matrix.platform }}-${{ matrix.arch }}
+          path: OpenPak-Community-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
