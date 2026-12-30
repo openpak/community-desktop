@@ -13,7 +13,7 @@ jobs:
         include:
           - os: windows-2025
             target: win-x64
-          - os: macos-15
+          - os: macos-26
             target: mac-arm64
           - os: macos-26-intel
             target: mac-x64
