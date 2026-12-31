@@ -22,6 +22,12 @@ stock Electron without the optional VA-API patch, and native modules. It
 extracts the tarball and checks the version, sign-in screen, tray artwork and
 clean exit without a tray host before uploading Community-linux-x64.
 
+In a separate isolated test, the packaged 0.1.10 Linux client signed in,
+showed unread DMs while hidden and cleared the badge after a read from
+another session. Activating a notification opened the matching DM.
+The sender received the reply and a third account was denied access.
+This check did not cover production sign-in, calls or delivery after Quit.
+
 For archives with an installer, extract the tarball and run
 `bash OpenPak-Community/install-linux.sh` as your desktop user. The installer
 requires Python 3, desktop-file-utils and GLib’s `gio` command. It creates a versioned
