@@ -81,3 +81,7 @@ and uses contact@openpak.org for support. The desktop Help menu links to
 [OpenPak Community Desktop](https://github.com/openpak/community-desktop).
 After updating the upstream source, run the channel overlay's
 `check-community.cjs` against the prepared tree to check these destinations.
+The workspace keeps its upstream package name for dependency resolution.
+After packaging, the build reads the embedded manifest and checks the
+installed name, OpenPak homepage and support contact on all three platforms.
+Upstream licensing and copyright notices stay in place.

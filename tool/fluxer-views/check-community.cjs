@@ -7,6 +7,12 @@ const {stripTypeScriptTypes} = require('node:module');
 (async () => {
 	const root = path.resolve(process.argv[2]);
 	const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+	const metadata = JSON.parse(read('fluxer_desktop/package.json'));
+	assert.equal(metadata.name, 'fluxer_desktop');
+	assert.equal(metadata.homepage, 'https://openpak.org');
+	assert.equal(metadata.author, 'OpenPak <contact@openpak.org>');
+	assert.match(metadata.description, /^OpenPak Community /);
+	assert.ok(read('fluxer_desktop/electron-builder.config.cjs').includes("packageName: 'openpak_community'"));
 	const menu = read('fluxer_desktop/src/main/Menu.ts');
 	assert.ok(menu.includes("openExternalDeduped('https://github.com/openpak/community-desktop')"));
 	assert.doesNotMatch(menu, /github\.com\/fluxerapp/);

@@ -81,8 +81,25 @@ update(desktop / "src/main/Menu.ts", [
     ("...(usesOfficialInstance()", "...(OFFICIAL_FEEDBACK_URL"),
     ("openExternalDeduped('https://fluxer.com')", "openExternalDeduped('https://openpak.org')"),
 ])
+# Keep the workspace package name for pnpm. Only the installed name changes.
+update(desktop / "package.json", [
+    ('"homepage": "https://fluxer.com"', '"homepage": "https://openpak.org"'),
+    ('"author": "Fluxer Platform AB <support@fluxer.com>"', '"author": "OpenPak <contact@openpak.org>"'),
+    ('"description": "Instant messaging and VoIP application"',
+     '"description": "OpenPak Community chat, games and events"'),
+])
+update(desktop / "electron-builder.config.cjs", [
+    ("async function afterPack(context) {", """async function afterPack(context) {
+    const archive = path.join(packagedResourcesDir(context), 'app.asar');
+    const manifest = JSON.parse((await readAsarEntry(archive, 'package.json')).toString('utf8'));
+    if (manifest.name !== metadataName || manifest.homepage !== 'https://openpak.org' ||
+        manifest.author !== 'OpenPak <contact@openpak.org>') {
+        throw new Error('Unexpected OpenPak Community package identity or support destination');
+    }"""),
+])
 update(desktop / "electron-builder.config.cjs", [
     (f"{key}: '{old}'", f"{key}: '{new}'") for key, old, new in [
+        ("packageName", "fluxer_desktop", "openpak_community"),
         ("productName", "Fluxer", "OpenPak Community"),
         ("linuxOptDirName", "Fluxer", "openpak-community"),
         ("artifactProductName", "Fluxer", "OpenPak Community"),
