@@ -83,5 +83,7 @@ After updating the upstream source, run the channel overlay's
 `check-community.cjs` against the prepared tree to check these destinations.
 The workspace keeps its upstream package name for dependency resolution.
 After packaging, the build reads the embedded manifest and checks the
-installed name, OpenPak homepage and support contact on all three platforms.
+installed name, OpenPak homepage and support contact on Windows, macOS and Linux.
+For previews from 0.1.9 onward the launch test also invokes Website, GitHub
+and Report issue in the Help menu and checks the URLs before they reach a browser.
 Upstream licensing and copyright notices stay in place.

@@ -38,6 +38,29 @@ async function test() {
     const id = await window.evaluate(w => w.id);
     await until('visible sign-in window', () => window.evaluate(w => w.isVisible()));
     console.log('PASS sign-in screen');
+    // Older downloadable previews predate the OpenPak Help menu.
+    if (!/^0\.1\.[0-8]$/.test(packaged.version)) {
+      const links = await app.evaluate(async ({Menu, shell}) => {
+        const help = Menu.getApplicationMenu()?.items.find(item =>
+          item.label.replace(/[&\u200c]/g, '') === 'Help');
+        const destinations = [];
+        const open = shell.openExternal;
+        try {
+          shell.openExternal = async url => { destinations.push(url); };
+          for (const label of ['Website', 'GitHub', 'Report issue']) {
+            const action = help?.submenu.items.find(item => item.label.replaceAll('&', '').toLowerCase() === label.toLowerCase());
+            if (!action?.enabled || !action.visible) throw Error('Missing Help action ' + label);
+            await action.click();
+          }
+        } finally {
+          shell.openExternal = open;
+        }
+        return destinations;
+      });
+      assert.deepEqual(links, ['https://openpak.org/', 'https://github.com/openpak/community-desktop',
+        'https://openpak.org/help']);
+      console.log('PASS packaged Help menu routes to OpenPak');
+    }
     await require('./tray.cjs').observe(app);
     async function requestClose() {
       if (process.platform === 'win32') {
