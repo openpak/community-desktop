@@ -6,6 +6,11 @@ Calendar uses one dot per day with matching events when the view is
 36rem wide or narrower. Select a day for its agenda. Screen readers
 announce the filtered count, and wider views keep the event rows.
 
+Tab into the month once. Arrow keys move by day or week. Home and End
+select Monday and Sunday. Page Up and Page Down keep the same date
+where possible and stop at the last day of a shorter month. Enter opens
+the day and focuses its heading. Back to month returns focus to the date.
+
 ## Preview builds
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
