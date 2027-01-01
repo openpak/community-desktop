@@ -11,6 +11,15 @@ select Monday and Sunday. Page Up and Page Down keep the same date
 where possible and stop at the last day of a shorter month. Enter opens
 the day and focuses its heading. Back to month returns focus to the date.
 
+## Downloads
+
+[Community downloads](https://github.com/openpak/community-desktop/releases/tag/v0.1.13)
+include desktop 0.1.13 for Windows x64, Linux x64 and both Mac architectures,
+the signed Android 2027.1.3 packages, both source archives and SHA256SUMS.
+On iPhone or iPad, [open Community in Safari](https://community.openpak.org/).
+Desktop updates are manual. The desktop packages are unsigned and the Mac
+apps are not notarized.
+
 ## Preview builds
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
