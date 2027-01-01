@@ -13,8 +13,8 @@ the day and focuses its heading. Back to month returns focus to the date.
 
 ## Downloads
 
-[Community downloads](https://github.com/openpak/community-desktop/releases/tag/v0.1.13)
-include desktop 0.1.13 for Windows x64, Linux x64 and both Mac architectures,
+[Community downloads](https://github.com/openpak/community-desktop/releases/tag/v2027.1.3)
+include desktop 2027.1.3 for Windows x64, Linux x64 and both Mac architectures,
 the signed Android 2027.1.3 packages, both source archives and SHA256SUMS.
 On iPhone or iPad, [open Community in Safari](https://community.openpak.org/).
 Desktop updates are manual. The desktop packages are unsigned and the Mac
@@ -26,6 +26,12 @@ Set `version.txt` to the Android release name before building. The renderer,
 Windows and Mac packages use that value. Linux packaging and launch checks
 read the version at the original build commit, including on manual retries.
 The workflow run number identifies a job independently of the app version.
+
+The release branch stages a draft only after the native build and launch
+checks succeed. Its input manifest pins the build commit, run IDs and
+artifact digests. The release script checks the Android filenames against
+the desktop version and verifies the Android downloads before packaging.
+Keep the previously published tag and downloads intact during upgrades.
 
 ## Preview builds
 

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      - '.github/community/**'
+      - '.github/workflows/community-release.yml'
       - 'tests/**'
       - 'tool/install-linux.sh'
       - '.github/workflows/smoke.yml'
