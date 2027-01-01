@@ -75,6 +75,15 @@ Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and t
 
 Each platform job verifies packaged icons and opens Community on a disposable hosted runner. It checks sign-in controls, cancels the first close and then chooses Keep running on the next prompt. Synthetic unread events exercise native image and tooltip updates. The job restores the window through the tray, relaunches the app to verify the existing window returns, then chooses Quit. No account is used. This does not verify how the operating system displays icons, authenticated conversations or call quality. A queued or cancelled job leaves that architecture unverified.
 
+For Windows and macOS the packaged test also sends synthetic DMs through the
+renderer notification API. It intercepts Electron show and close calls, then
+simulates late clicks and a duplicate click. Only the current alert should
+restore the window and pass its account and DM route to the renderer once.
+This checks app behavior without sending system banners. It does not check
+OS permissions or delivery. To rerun against existing downloads, choose
+Check packaged Community, enter the preview run ID and enable `skip_linux`.
+The `linux_only` option takes precedence if both options are selected.
+
 ## Desktop tray
 
 Build with `tool/apply_community_desktop.sh` to apply the shared Community changes and the desktop-only patches in order. The first close asks whether to keep Community running. A hidden client can display a dot for eligible unread messages or friend requests. The dot clears on disconnect, account change or Do Not Disturb. Mark All Inbox Read and status changes require the active connected account. The client also probes the connection on wake.

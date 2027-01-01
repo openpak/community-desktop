@@ -111,6 +111,7 @@ async function test() {
     } finally {
       if (second.exitCode === null) second.kill();
     }
+    if (process.platform !== 'linux') await require('./notifications.cjs')(app, page, window, until);
     await app.evaluate(() => {
       const quit = globalThis.trayCheck.menu.items.find(item => /^Quit\b/i.test(item.label));
       if (!quit) throw Error('Missing Quit menu item');

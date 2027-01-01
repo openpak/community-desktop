@@ -10,6 +10,10 @@ on:
         description: Successful desktop preview run ID from main
         type: string
         required: true
+      skip_linux:
+        description: Check existing Windows and macOS packages without rebuilding Linux
+        type: boolean
+        default: false
       linux_only:
         description: Only build and test Linux from the existing renderer
         type: boolean
@@ -84,6 +88,7 @@ jobs:
           ditto -x -k OpenPak-Community-${{ matrix.target }}.zip .
           node tests/desktop.cjs "$PWD/OpenPak Community.app/Contents/MacOS/OpenPak Community"
   linux:
+    if: github.event_name != 'workflow_dispatch' || inputs.linux_only || !inputs.skip_linux
     name: Package and launch Linux x64
     needs: preview
     runs-on: ubuntu-24.04
