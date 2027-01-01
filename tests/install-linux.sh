@@ -18,8 +18,8 @@ echo test > "$renderer/index.html"
 cp /usr/bin/true "$src/openpak-community"
 cli="$HOME/.local/bin/openpak-community"
 entry="$XDG_DATA_HOME/applications/org.openpak.community.desktop"
-for version in 6 7; do
-  echo "{\"version\":\"0.1.$version\"}" > "$renderer/version.json"
+for version in 0.1.13 2027.1.3; do
+  echo "{\"version\":\"$version\"}" > "$renderer/version.json"
   bash "$src/install-linux.sh"
   desktop-file-validate "$entry"
   test -x "$cli"
@@ -29,7 +29,7 @@ for version in 6 7; do
 done
 dest=$(dirname "$(readlink "$cli")")
 test -x "$dest/previous-cli"
-grep -Fq '0.1.6/openpak-community' "$dest/previous.desktop"
+grep -Fq '0.1.13/openpak-community' "$dest/previous.desktop"
 if bash "$src/install-linux.sh" 2>/dev/null; then exit 1; fi
 echo '{"version":"../bad"}' > "$renderer/version.json"
 if bash "$src/install-linux.sh" 2>/dev/null; then exit 1; fi

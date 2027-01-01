@@ -10,7 +10,7 @@ for cmd in python3 desktop-file-validate update-desktop-database gio; do
 done
 renderer="$src/resources/app.asar.unpacked/dist/renderer"
 version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$renderer/version.json")
-[[ $version =~ ^0\.1\.[0-9]+$ && -x "$src/openpak-community" && -s "$src/resources/app.asar" && -s "$renderer/index.html" ]]
+[[ $version =~ ^(0\.1\.[0-9]+|20[0-9]{2}\.([1-9]|1[0-2])\.[1-9][0-9]*)$ && -x "$src/openpak-community" && -s "$src/resources/app.asar" && -s "$renderer/index.html" ]]
 id=org.openpak.community
 base="$HOME/.local"
 data=${XDG_DATA_HOME:-"$base/share"}

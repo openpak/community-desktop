@@ -7,6 +7,14 @@ const run = {
 };
 assert.equal(preview(run, '123'), '0.1.6');
 assert.equal(preview({...run, event: 'workflow_dispatch', run_number: 12}, '123'), '0.1.12');
+const current = {...run, run_number: 14, head_sha: 'a'.repeat(40)};
+assert.equal(preview(current, '123', sha => {
+  assert.equal(sha, current.head_sha);
+  return '2027.1.3';
+}), '2027.1.3');
+for (const version of ['0.1.14', '2027.13.1', '2027.1.3\nid=123', '../invalid']) {
+  assert.throws(() => preview(current, '123', () => version));
+}
 for (const change of [
   {id: 456}, {run_number: 0}, {run_number: '6'}, {event: 'pull_request'},
   {head_repository: null}, {head_repository: {full_name: 'other/community-desktop'}},

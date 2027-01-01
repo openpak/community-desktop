@@ -20,6 +20,13 @@ On iPhone or iPad, [open Community in Safari](https://community.openpak.org/).
 Desktop updates are manual. The desktop packages are unsigned and the Mac
 apps are not notarized.
 
+## Release version
+
+Set `version.txt` to the Android release name before building. The renderer,
+Windows and Mac packages use that value. Linux packaging and launch checks
+read the version at the original build commit, including on manual retries.
+The workflow run number identifies a job independently of the app version.
+
 ## Preview builds
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
