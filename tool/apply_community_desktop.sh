@@ -12,3 +12,5 @@ sed 's/^|/ /' "$here/desktop-resume.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-presence.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-connection.patch" | git apply --whitespace=error -
 sed 's/^|/ /' "$here/desktop-read.patch" | git apply --whitespace=error -
+sed 's/^|/ /' "$here/desktop-locale.patch" | git apply --whitespace=error -
+cp "$here/OpenPakTrayStrings.ts" fluxer_desktop/src/main/

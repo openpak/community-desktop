@@ -1,0 +1,66 @@
+--- a/fluxer_desktop/src/main/DesktopTray.ts
++++ b/fluxer_desktop/src/main/DesktopTray.ts
+@@ -29,6 +29,7 @@
+|import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
+|import {getLinuxDesktop} from '@electron/main/LinuxSession';
+|import {onLocaleChange, t} from '@electron/main/MainI18n';
++import {openPakTrayStrings} from '@electron/main/OpenPakTrayStrings';
+|import {renderTrayIcon, resolveTrayIconAppearance, trayIconFollowsSystemTheme} from '@electron/main/TrayIconImage';
+|import {describeUnreadBadge, UNREAD_BADGE_DOT} from '@electron/main/UnreadBadge';
+|import {app, type BrowserWindow, clipboard, Menu, nativeImage, nativeTheme, Tray} from 'electron';
+@@ -442,6 +443,7 @@
+|}
+|
+|function buildTrayMenu(): Menu {
++	const labels = openPakTrayStrings();
+|	const scope = trayState.inboxScope;
+|	const mainWindow = controller?.getMainWindow() ?? null;
+|	const visible = Boolean(
+@@ -475,17 +477,17 @@
+|			},
+|		},
+|		{
+-			label: 'Updates',
++			label: labels.updates,
+|			click: () => runTrayMenuAction(() => controller?.handleOpenUrl(
+|				`${APP_PROTOCOL}://channels/1582520607717720065/1582536474367098880`,
+|			)),
+|		},
+|		{
+-			label: 'Direct Messages',
++			label: labels.dms,
+|			click: () => runTrayMenuAction(() => controller?.handleOpenUrl(`${APP_PROTOCOL}://channels/@me`)),
+|		},
+|		{
+-			label: 'Mark All Inbox Read',
++			label: labels.read,
+|			enabled: Boolean(scope),
+|			click: () => runTrayMenuAction(() => {
+|				const window = getLiveMainWindow();
+--- a/fluxer_desktop/src/main/Window.ts
++++ b/fluxer_desktop/src/main/Window.ts
+@@ -37,6 +37,7 @@
+|import {isLocalAppRendererDocumentURL, isLocalAppURL} from '@electron/main/LocalAppURL';
+|import {cancelPendingFullScreenHide, hideWindowLeavingFullScreen} from '@electron/main/MacFullScreenHide';
+|import {t} from '@electron/main/MainI18n';
++import {openPakTrayStrings} from '@electron/main/OpenPakTrayStrings';
+|import {MainWindowBootFrame} from '@electron/main/MainWindowBootFrame';
+|import {getMainWindowCloseAction} from '@electron/main/MainWindowClose';
+|import {
+@@ -380,12 +381,13 @@
+|	}
+|	trayPromptOpen = true;
+|	try {
++		const labels = openPakTrayStrings();
+|		const choice = dialog.showMessageBoxSync(window, {
+|			type: 'question',
+|			title: 'OpenPak Community',
+-			message: 'Keep OpenPak Community running?',
+-			detail: 'Keep running hides the window each time you close it. Use the OpenPak tray icon to return or quit. You can change this in Desktop settings.',
+-			buttons: ['Keep running', 'Quit now', 'Cancel'],
++			message: labels.question,
++			detail: labels.detail,
++			buttons: [labels.keep, labels.quit, labels.cancel],
+|			defaultId: 0,
+|			cancelId: 2,
+|			noLink: true,

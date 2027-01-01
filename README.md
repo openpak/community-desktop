@@ -93,6 +93,14 @@ The `linux_only` option takes precedence if both options are selected.
 
 Build with `tool/apply_community_desktop.sh` to apply the shared Community changes and the desktop-only patches in order. The first close asks whether to keep Community running. A hidden client can display a dot for eligible unread messages or friend requests. The dot clears on disconnect, account change or Do Not Disturb. Mark All Inbox Read and status changes require the active connected account. The client also probes the connection on wake.
 
+The three OpenPak tray shortcuts and the first-close dialog use the
+current native locale each time the menu or prompt opens. The desktop
+overlay supports English, German, Spanish, French, Italian, Japanese,
+Korean, Dutch, Polish, Portuguese and Russian. Regional variants share
+their language's labels. Other locales use English for these controls.
+Run the close check below to exercise every translation, switching languages,
+the fallback and the order of the three dialog actions.
+
 The tray captures eligible unread channels and their last message IDs when
 the action starts. It skips channels with new messages, remote reads, mutes
 or revoked access at confirmation. The renderer rechecks the account and

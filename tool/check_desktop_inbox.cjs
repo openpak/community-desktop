@@ -141,13 +141,13 @@ console.log('PASS tray inbox confirmation, preferences, account changes, logout 
 
 // Exercise the actual menu callback, including Linux's deferred action.
 const tray = fs.readFileSync(path.resolve(process.argv[2], 'fluxer_desktop/src/main/DesktopTray.ts'), 'utf8');
-const item = tray.match(/\{\s*label: 'Mark All Inbox Read',[\s\S]*?\n\t\t\},/);
+const item = tray.match(/\{\s*label: labels\.read,[\s\S]*?\n\t\t\},/);
 assert.ok(item);
 const trayState = {inboxScope: null};
 let ready = false, delayed;
 const order = [];
 const menu = () => vm.runInNewContext('(' + item[0].slice(0, -1) + ')', {
-  scope: trayState.inboxScope, trayState, runTrayMenuAction: fn => {delayed = fn;},
+  labels: {read: 'Marcar como leído'}, scope: trayState.inboxScope, trayState, runTrayMenuAction: fn => {delayed = fn;},
   getLiveMainWindow: () => ({}), canSendTrayAction: () => ready,
   ensureMainWindowVisible: () => order.push('restore'),
   sendTrayAction: (_, payload) => order.push([payload.action, payload.scope]),
