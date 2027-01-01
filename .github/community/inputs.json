@@ -1,0 +1,36 @@
+{
+  "desktop": {
+    "Community-mac-x64": [
+      53115139286,
+      18393247071,
+      "sha256:618044445bb4a18d106f8fbc68f623755f71c62d2b8a51bd318d128c9f32bec9"
+    ],
+    "Community-win-x64": [
+      53115139286,
+      18392801051,
+      "sha256:e418a984001d1dd19c7d870c106874e0318a67fe6b4ac39f760d80517c3b97be"
+    ],
+    "desktop-source": [
+      53115139286,
+      18392525090,
+      "sha256:7d333ad327019082baa779fe6e65eaaa71835c56e46d70d553b002e351a362fe"
+    ],
+    "Community-mac-arm64": [
+      53115139286,
+      18391489092,
+      "sha256:be833108d20f0aa54277b4a5a48c4ff1f0f17c1a18d945ff6bc6d9bbd6da1356"
+    ],
+    "Community-linux-x64": [
+      53118025876,
+      18393767427,
+      "sha256:a9f7f318d2e1ed89a5e4c738ff87b1bb99414a6027c91b0eb26a6bcaab9159d7"
+    ]
+  },
+  "android": {
+    "OpenPak-Community-2027.1.3-arm64-v8a.apk": "sha256:018139766d80db4192873be5d67535d7b3a85e1e07767d5c78a0cb43b36a88a5",
+    "OpenPak-Community-2027.1.3-armeabi-v7a.apk": "sha256:7a08a5e48c6a87908925df9f8560b7df4cb04ac7c961e75595515d2d382b86f7",
+    "OpenPak-Community-2027.1.3-source.tar.gz": "sha256:03c0c4c42ade9584245667f3deadfcd64a06d02ad2077ec31a08fcc59a94d2b8",
+    "OpenPak-Community-2027.1.3-x86_64.apk": "sha256:15f9fbf655ad1c3215d685e5e727be3143b6f94701c574c5aedddef758f77839",
+    "SHA256SUMS": "sha256:5f353439e30fa50b857cc92b2980f57a7a27225dd4fa930146e7525d40d21d4e"
+  }
+}
