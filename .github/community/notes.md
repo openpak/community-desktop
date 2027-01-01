@@ -9,7 +9,7 @@ Choose your device below. You only need one download.
 | Linux 64-bit | Extract **linux-x64.tar.gz** and run `bash OpenPak-Community/install-linux.sh` |
 | iPhone or iPad | [Open Community in Safari](https://community.openpak.org/). Choose **Share → Add to Home Screen** for a shortcut. |
 
-**Desktop 0.1.13** includes OpenPak sign-in, channels, direct messages, Calendar, Games and Lobbies. Desktop downloads are unsigned and the Mac apps are not notarized. Windows or macOS may warn you or block launch. You can also [use Community in your browser](https://community.openpak.org/). Desktop updates are manual.
+**Desktop 2027.1.3** includes OpenPak sign-in, channels, direct messages, Calendar, Games and Lobbies. Desktop downloads are unsigned and the Mac apps are not notarized. Windows or macOS may warn you or block launch. You can also [use Community in your browser](https://community.openpak.org/). Desktop updates are manual.
 
 **Android 2027.1.3** includes built-in notifications and keeps your existing delivery choice. If you already installed this version from the [Android release](https://github.com/openpak/community-mobile/releases/tag/fdroid-community-v2027.1.3), you have the same signed APK.
 
