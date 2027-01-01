@@ -10,11 +10,11 @@ announce the filtered count, and wider views keep the event rows.
 
 The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
 
-Download the matching Community artifact from a successful run under Actions. The archives are development previews without a publisher signature or Apple notarization. They do not update automatically. The [0.1.10 packages](https://github.com/openpak/community-desktop/actions/runs/52984318487) built on Windows x64, Intel Mac and Apple Silicon. The [0.1.10 launch checks](https://github.com/openpak/community-desktop/actions/runs/52992760780) passed on all three platforms. Cancel preserved the sign-in window, Keep running hid it, a second launch restored it and Quit ended the process.
+Download the matching Community artifact from a successful run under Actions. The archives are development previews without a publisher signature or Apple notarization. They do not update automatically. The [0.1.11 packages](https://github.com/openpak/community-desktop/actions/runs/53081552729) built on Windows x64, Intel Mac and Apple Silicon. The [0.1.11 launch checks](https://github.com/openpak/community-desktop/actions/runs/53084201570) passed on all three platforms. Cancel preserved the sign-in window, Keep running hid it, a second launch restored it and Quit ended the process.
 
 ### Linux x64
 
-The [0.1.10 Linux preview](https://github.com/openpak/community-desktop/actions/runs/52992760780)
+The [0.1.11 Linux preview](https://github.com/openpak/community-desktop/actions/runs/53084201570)
 uses the matching desktop-source artifact. For a repeat build, select the successful Community
 desktop previews run ID from main and enable linux_only while the source
 artifact is retained. The Linux job uses the pinned Fluxer build dependencies,
