@@ -51,6 +51,20 @@ Follow `.github/workflows/native.yml` for the pinned pnpm and WebAssembly tools,
 
 When updating Fluxer, review the patches and branding substitutions against the new commit and test with a fresh profile. Check that the normal browser sign-in returns to Community and that another instance cannot be selected.
 
+## Community server selection
+
+The OpenPak client accepts only the Community origin and its API path as
+discovery inputs. The shared discovery parser checks advertised services
+before the desktop client can cache a connection. The renderer rechecks
+saved settings, including invite, gift, marketing and admin destinations.
+External help links and links in messages are separate from server selection.
+
+Run `node tool/fluxer-views/check-creation.cjs source` with NODE_PATH set
+to the absolute path of `source/fluxer_app/node_modules`. Pass a saved
+public discovery JSON file as a second argument to also check the full
+runtime configuration. The check rejects other servers before sending
+a discovery request and creates no live channels.
+
 ## License
 
 Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and the upstream source for copyright notices and third-party licenses.
