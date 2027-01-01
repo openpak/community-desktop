@@ -1,15 +1,7 @@
-name: Community desktop previews
+name: Community desktop release
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths-ignore:
-      - '.github/community/**'
-      - '.github/workflows/community-release.yml'
-      - 'tests/**'
-      - 'tool/install-linux.sh'
-      - '.github/workflows/smoke.yml'
-      - 'README.md'
+    tags: ['v20[0-9][0-9].[0-9]+.[0-9]+']
 permissions:
   contents: read
 concurrency:
@@ -27,6 +19,7 @@ defaults:
     shell: bash
 jobs:
   renderer:
+    if: github.event.created && !github.event.deleted
     outputs:
       version: ${{ steps.upstream.outputs.version }}
     runs-on: ubuntu-24.04
@@ -36,8 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          version=$(cat version.txt)
-          [[ "$version" =~ ^20[0-9]{2}\.([1-9]|1[0-2])\.[1-9][0-9]*$ ]]
+          version=$(bash tool/release-version.sh)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
           grep -Ex '[0-9a-f]{40}' upstream.txt
@@ -146,6 +138,109 @@ jobs:
         with:
           name: Community-${{ matrix.platform }}-${{ matrix.arch }}
           path: OpenPak-Community-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  launch:
+    needs: [renderer, native]
+    env:
+      EXPECTED_VERSION: ${{ needs.renderer.outputs.version }}
+    name: Launch ${{ matrix.target }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: win-x64
+          - os: macos-26
+            target: mac-arm64
+          - os: macos-26-intel
+            target: mac-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          digest-mismatch: error
+          name: Community-${{ matrix.target }}
+      - name: Install the test driver
+        shell: bash
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.66.1
+      - name: Launch Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          7z x -y -bd -bso0 OpenPak-Community-win-x64.zip
+          if ($LASTEXITCODE) { exit 1 }
+          $exe = Resolve-Path 'source/fluxer_desktop/dist-electron/win-unpacked/OpenPak Community.exe'
+          node tests/desktop.cjs "$exe"
+      - name: Launch macOS
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k OpenPak-Community-${{ matrix.target }}.zip .
+          node tests/desktop.cjs "$PWD/OpenPak Community.app/Contents/MacOS/OpenPak Community"
+  linux:
+    name: Package and launch Linux x64
+    needs: renderer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BUILD_VERSION: ${{ needs.renderer.outputs.version }}
+      BUILD_CHANNEL: stable
+      ELECTRON_ARCH: x64
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      FLUXER_OFFLINE: '1'
+      FLUXER_ALLOW_STOCK_ELECTRON: '1'
+      CARGO_BUILD_JOBS: '3'
+      RAYON_NUM_THREADS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          digest-mismatch: error
+          name: desktop-source
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+      - name: Install pinned Linux build dependencies
+        run: |
+          tar -xf source.tar
+          cd source
+          test -s fluxer_desktop/dist/renderer/index.html
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop --step install_linux_deps
+          sudo apt-get install -y --no-install-recommends libgtk-3-0t64 libnss3 libasound2t64 xauth dbus-x11 xdg-utils desktop-file-utils libglib2.0-bin
+      - name: Check menu installation and upgrades in a disposable home
+        run: TMPDIR="$RUNNER_TEMP" bash tests/install-linux.sh
+      - name: Package the shared renderer and native modules
+        working-directory: source
+        run: |
+          npm install -g pnpm@11.27.0
+          pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
+          cd fluxer_desktop
+          node scripts/build.mjs --use-shared-renderer
+          pnpm exec electron-builder --config electron-builder.config.cjs --linux --x64 --dir --publish never
+          cd dist-electron
+          test -x linux-unpacked/openpak-community
+          mv linux-unpacked OpenPak-Community
+          install -m755 "$GITHUB_WORKSPACE/tool/install-linux.sh" OpenPak-Community/install-linux.sh
+          tar -czf "$GITHUB_WORKSPACE/OpenPak-Community-linux-x64.tar.gz" OpenPak-Community
+      - name: Launch the extracted package without a tray host
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.66.1
+          tar -xzf OpenPak-Community-linux-x64.tar.gz
+          bash OpenPak-Community/install-linux.sh
+          EXPECTED_VERSION="$BUILD_VERSION" dbus-run-session -- xvfb-run -a node tests/desktop.cjs "$(readlink -f "$HOME/.local/bin/openpak-community")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Community-linux-x64
+          path: OpenPak-Community-linux-x64.tar.gz
           compression-level: 0
           if-no-files-found: error
           retention-days: 14

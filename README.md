@@ -27,7 +27,8 @@ Windows and Mac packages use that value. Linux packaging and launch checks
 read the version at the original build commit, including on manual retries.
 The workflow run number identifies a job independently of the app version.
 
-The release branch stages a draft only after the native build and launch
+Manually dispatch **Prepare Community downloads** from main after updating
+the input manifest with the verified tag run. It stages a draft only after the native build and launch
 checks succeed. Its input manifest pins the build commit, run IDs and
 artifact digests. The release script checks the Android filenames against
 the desktop version and verifies the Android downloads before packaging.
@@ -35,16 +36,14 @@ Keep the previously published tag and downloads intact during upgrades.
 
 ## Preview builds
 
-The Community desktop previews workflow runs on main or by manual dispatch. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
+Push a new tag matching `v<version.txt>` on a reviewed main commit to build. Branch updates do not build packages. The Linux job applies the changes to the exact commit in `upstream.txt` and builds the React renderer once. Windows x64, Intel Mac and Apple Silicon jobs compile the native modules, run the upstream package checks and archive each app. The workflow has read-only repository access. It publishes no releases and needs no signing credentials.
 
 Download the matching Community artifact from a successful run under Actions. The archives are development previews without a publisher signature or Apple notarization. They do not update automatically. The [0.1.13 packages](https://github.com/openpak/community-desktop/actions/runs/53115139286) built on Windows x64, Intel Mac and Apple Silicon. The [0.1.13 launch checks](https://github.com/openpak/community-desktop/actions/runs/53118025876) passed on all three platforms. Cancel preserved the sign-in window, Keep running hid it, a second launch restored it and Quit ended the process.
 
 ### Linux x64
 
 The [0.1.13 Linux preview](https://github.com/openpak/community-desktop/actions/runs/53118025876)
-uses the matching desktop-source artifact. For a repeat build, select the successful Community
-desktop previews run ID from main and enable linux_only while the source
-artifact is retained. The Linux job uses the pinned Fluxer build dependencies,
+uses the matching desktop-source artifact. For a repeat check, rerun the Linux job on the original release tag. The Linux job uses the pinned Fluxer build dependencies,
 stock Electron without the optional VA-API patch, and native modules. It
 extracts the tarball and checks the version, sign-in screen, tray artwork and
 clean exit without a tray host before uploading Community-linux-x64.
@@ -98,7 +97,9 @@ Fluxer and these changes are licensed under AGPL-3.0-or-later. See LICENSE and t
 
 ## Desktop launch checks
 
-[Check packaged Community](https://github.com/openpak/community-desktop/actions/workflows/smoke.yml) runs after a successful desktop preview on main. To repeat a check, select **Run workflow** and enter the numeric Actions run ID of the original build. The check accepts only successful main builds from this repository's native workflow. It derives the expected version from the build number and requires the downloaded artifact digest to match. The local selection tests run with `node tests/preview.test.cjs`.
+The release workflow tests the packages within the same tag run. The Linux
+job consumes the shared renderer and the Windows and Mac tests consume
+the native packages. Run `bash tests/release-version.sh` to check tag validation.
 
 Each platform job verifies packaged icons and opens Community on a disposable hosted runner. It checks sign-in controls, cancels the first close and then chooses Keep running on the next prompt. Synthetic unread events exercise native image and tooltip updates. The job restores the window through the tray, relaunches the app to verify the existing window returns, then chooses Quit. No account is used. This does not verify how the operating system displays icons, authenticated conversations or call quality. A queued or cancelled job leaves that architecture unverified.
 
@@ -107,9 +108,7 @@ renderer notification API. It intercepts Electron show and close calls, then
 simulates late clicks and a duplicate click. Only the current alert should
 restore the window and pass its account and DM route to the renderer once.
 This checks app behavior without sending system banners. It does not check
-OS permissions or delivery. To rerun against existing downloads, choose
-Check packaged Community, enter the preview run ID and enable `skip_linux`.
-The `linux_only` option takes precedence if both options are selected.
+OS permissions or delivery.
 
 ## Desktop tray
 

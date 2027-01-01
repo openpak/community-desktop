@@ -37,19 +37,19 @@ assert set(inputs['android']) == {'SHA256SUMS'} | {
     ('source.tar.gz', 'arm64-v8a.apk', 'armeabi-v7a.apk', 'x86_64.apk')
 }
 native = inputs['desktop']['desktop-source'][0]
-smoke = inputs['desktop']['Community-linux-x64'][0]
-for run, workflow in [(native, 'native'), (smoke, 'smoke')]:
-    record = api(f'actions/runs/{run}')
-    assert record['path'] == f'.github/workflows/{workflow}.yml'
-    assert record['head_sha'] == commit and record['head_branch'] == 'main'
-    assert record['conclusion'] == 'success'
-    if workflow == 'smoke':
-        jobs = api(f'actions/runs/{run}/jobs')['jobs']
-        assert len(jobs) == 5 and all(j['conclusion'] == 'success' for j in jobs)
+record = api(f'actions/runs/{native}')
+assert record['path'] == '.github/workflows/native.yml' and record['event'] == 'push'
+assert record['head_sha'] == commit and record['head_branch'] == tag
+assert api(f'commits/{tag}')['sha'] == commit
+assert record['conclusion'] == 'success'
+jobs = api(f'actions/runs/{native}/jobs')['jobs']
+assert all(j['conclusion'] == 'success' for j in jobs)
+assert {'Launch mac-x64', 'Launch mac-arm64', 'Launch win-x64',
+        'Package and launch Linux x64'} <= {j['name'] for j in jobs}
 
 out.mkdir()
 for name, (run, artifact, expected) in inputs['desktop'].items():
-    assert run == (smoke if name == 'Community-linux-x64' else native)
+    assert run == native
     item = api(f'actions/artifacts/{artifact}')
     assert item['workflow_run']['id'] == run and item['name'] == name
     archive = Path('artifact.zip')
